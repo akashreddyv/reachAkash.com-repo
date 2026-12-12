@@ -5,7 +5,7 @@
    (the site's CSP only allows its own scripts). Everything shown is escaped text. */
 (function () {
   'use strict';
-  var BASE = 'https://raw.githubusercontent.com/akashreddyv/akashreddyv.github.io/bots-data/';
+  var BASE = 'https://raw.githubusercontent.com/akashreddyv/reachAkash.com-repo/bots-data/';
   var root = document.querySelector('[data-bots]');
   if (!root) return;
   var page = root.getAttribute('data-bots');
@@ -191,7 +191,7 @@
      an hour per visitor, so the page asks in a short burst just after each pick moment and stops as soon as the
      marker shows that moment, once just after a window starts (new window, last result), not while the tab is
      hidden, and falls back to the cached copy when GitHub says to slow down. */
-  var API = 'https://api.github.com/repos/akashreddyv/akashreddyv.github.io/contents/';
+  var API = 'https://api.github.com/repos/akashreddyv/reachAkash.com-repo/contents/';
   var CYCLE = page === 'kalshi' ? 900000 : 300000;              // window length, ms
   var MOMENTS = [90000, 60000];                                  // pick moments, ms before the close
   var BURST = [3300, 4300, 5800, 8500, 12000];                   // asks after a pick moment until it shows up

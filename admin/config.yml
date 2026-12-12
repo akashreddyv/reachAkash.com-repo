@@ -6,7 +6,7 @@
 
 backend:
   name: github
-  repo: akashreddyv/akashreddyv.github.io
+  repo: akashreddyv/reachAkash.com-repo
   branch: main
   base_url: https://auth.reachakash.com
   auth_endpoint: auth
