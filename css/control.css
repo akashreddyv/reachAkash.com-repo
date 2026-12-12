@@ -170,6 +170,9 @@
 .ctl-stop .ctl-hint { margin-top: 0; }
 .ctl-stop.is-off .ctl-field, .ctl-stop.is-off .ctl-hint { opacity: var(--ctl-dim); }
 .ctl-stops-note { margin-top: 10px; font-size: 14px; }
+.ctl-stops-note:first-child { margin-top: 0; }
+/* A message switch has no value beside it */
+.ctl-stop.ctl-note { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .ctl-end .ctl-field { margin-top: 8px; }
 
 /* ── Save: stays in view while there is something to save ── */

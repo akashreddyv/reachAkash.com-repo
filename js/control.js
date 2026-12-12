@@ -567,7 +567,7 @@
     ui.saveBar = el('div', { class: 'ctl-save' }, ui.saveText, ui.discard, ui.save);
     const set = el('fieldset', { class: 'ctl-form', disabled: ro },
       el('legend', { class: 'visually-hidden', text: 'Settings' }),
-      strategiesSection(p), sessionSection(p), stopsSection(p));
+      strategiesSection(p), sessionSection(p), stopsSection(p), telegramSection(p));
     ui.form = set;
     fill(ui.settings,
       ro ? el('p', { class: 'ctl-readonly', text: 'These settings are read-only for now' + (d.editable_note ? ': ' + d.editable_note : '') + (/[.!?]$/.test(d.editable_note || '') ? '' : '.') }) : null,
@@ -804,6 +804,26 @@
         isNum(p.data.at_risk) ? el('p', { class: 'ctl-muted ctl-stops-note', text: 'With the settings in use now, up to ' + usd(p.data.at_risk) + ' can be in bets at the same moment.' }) : null));
   }
 
+  // 5. Telegram: which messages to send. The API names them; nothing to switch means only its note.
+  function telegramSection(p) {
+    const t = p.data.telegram, on = p.draft.telegram || {};
+    if (!t) return null;
+    return el('section', { class: 'ctl-section' },
+      el('h2', { text: 'Telegram' }),
+      el('div', { class: 'ctl-card ctl-stops' },
+        (t.options || []).map((o) => {
+          const path = 'telegram.' + o.key, row = el('div', { class: 'ctl-stop ctl-note', 'data-field': path });
+          const look = () => row.classList.toggle('is-off', !on[o.key]);
+          fill(row,
+            toggle(o.label, on[o.key], (v) => { on[o.key] = v; look(); changed(path); }),
+            o.description ? el('p', { class: 'ctl-hint', text: o.description }) : null,
+            el('p', { class: 'ctl-error', hidden: true }));
+          look();
+          return row;
+        }),
+        t.note ? el('p', { class: 'ctl-muted ctl-stops-note', text: t.note }) : null));
+  }
+
   // ── Saving ──────────────────────────────────────────────────────
   async function save(g) {
     const p = panels[g], body = { version: p.version, settings: clone(p.draft) };
@@ -850,7 +870,7 @@
       : (shown ? 'Not saved. ' : '') + e.message);
   }
 
-  // ── 5. Recent bets, 6. Changes ──────────────────────────────────
+  // ── 6. Recent bets, 7. Changes ──────────────────────────────────
   // A list that starts short, with a button for the rest.
   function longList(box, title, items, short, error, empty, draw) {
     const all = box.dataset.all === '1';
