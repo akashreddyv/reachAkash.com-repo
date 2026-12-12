@@ -15,6 +15,7 @@
   const STALE_MS = 30000;        // numbers older than this are marked as old
   const COMMAND_MS = 90000;      // stop, resume and save wait for the bots to confirm
   const TAB_KEY = 'bots-control-tab';
+  const GENERAL = 'general';     // the first tab: every bot's switch. Not a group of the API
 
   const gate = root.querySelector('[data-view="gate"]');
   const app = root.querySelector('[data-view="app"]');
@@ -166,13 +167,14 @@
       const list = (await call('/api/v1/groups')).groups || [];
       me = String(who.user || 'Signed in');
       groups = list;
+      general.loadedAt = Date.now();
       if (!groups.length) throw new ApiError(0, null, 'The bots’ server lists no bots.');
       gate.hidden = true;
       app.hidden = false;
       buildApp();
       let saved = null;
       try { saved = localStorage.getItem(TAB_KEY); } catch (e) {}
-      openGroup(groups.some((g) => g.group === saved) ? saved : groups[0].group);
+      openGroup(groups.some((g) => g.group === saved) ? saved : GENERAL);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) showGate(why);
       else {
@@ -223,13 +225,15 @@
     const rank = ['halted', 'offline', 'off', 'running'];
     const worst = (list) => list.map((g) => g.status.state)
       .sort((a, b) => (rank.indexOf(a) + 1 || 1.5) - (rank.indexOf(b) + 1 || 1.5))[0];
-    const tab = (label, state, on, go) => el('button', { class: 'ctl-tab', type: 'button', 'aria-pressed': String(on), onclick: go },
+    const tab = (label, state, on, go, text) => el('button', { class: 'ctl-tab', type: 'button', 'aria-pressed': String(on), onclick: go },
       el('span', { class: 'ctl-tab-name', text: label }),
-      el('span', { class: 'ctl-tab-state ctl-is-' + stateOf(state).cls, text: stateOf(state).word }));
+      el('span', { class: 'ctl-tab-state ctl-is-' + stateOf(state).cls, text: text || stateOf(state).word }));
     const focused = ui.tabs.contains(document.activeElement) ? [...ui.tabs.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     const inVenue = groups.filter((g) => now && g.venue === now.venue);
+    const on = groups.filter((g) => g.status.state === 'running').length;
     fill(ui.tabs,
-      el('div', { class: 'ctl-tabrow', role: 'group', 'aria-label': 'Exchange' }, venues.map((v) => {
+      el('div', { class: 'ctl-tabrow', role: 'group', 'aria-label': 'Overview and exchanges' },
+        tab('General', worst(groups), current === GENERAL, () => switchTo(GENERAL), on + ' of ' + groups.length + ' on'), venues.map((v) => {
         const list = groups.filter((g) => g.venue === v);
         return tab(v, worst(list), now && now.venue === v, () => {
           if (now && now.venue === v) return;
@@ -261,10 +265,10 @@
   }
   function openGroup(g) {
     current = g;
-    lastIn[groups.find((x) => x.group === g).venue] = g;
+    if (g !== GENERAL) lastIn[groups.find((x) => x.group === g).venue] = g;
     try { localStorage.setItem(TAB_KEY, g); } catch (e) {}
     renderTabs();
-    buildPanel();
+    if (g === GENERAL) buildGeneral(); else buildPanel();
     refresh(true);
   }
 
@@ -358,15 +362,17 @@
     afterCommand();
   }
 
-  function stopGroup() {
-    const g = current, others = (panels[g].data.stops_with || [g]).filter((x) => x !== g);
+  // The open tab has fresher numbers than the list of all bots.
+  const known = (g) => (g === current && panels[g] && panels[g].data) || groups.find((x) => x.group === g) || {};
+  function stopGroup(g) {
+    const others = (known(g).stops_with || [g]).filter((x) => x !== g);
     command(g, 'stop', {
       title: 'Stop ' + groupName(g) + '?', ok: 'Stop', danger: true, busy: 'Stopping…',
       body: ['No new real-money bets until you resume.', OPEN_BETS, others.length ? alsoLine('This also stops ' + names(others) + '.') : null]
     });
   }
-  function resumeGroup() {
-    const g = current, st = panels[g].data.status, halt = st.halt || {};
+  function resumeGroup(g) {
+    const halt = (known(g).status || {}).halt || {};
     const others = (halt.applies_to || [g]).filter((x) => x !== g);
     const fresh = halt.kind === 'session_stop';
     command(g, 'resume', {
@@ -387,6 +393,24 @@
       body: ['The session’s counters and stops start from zero now, so losses so far no longer count toward them. The daily loss and the account floor keep counting.']
     });
   }
+  async function startAll() {
+    const off = groups.filter((g) => g.status.state === 'halted');
+    const a = await ask({
+      title: 'Turn everything on?', ok: 'Turn all on', busy: 'Starting…', focus: 'cancel',
+      body: [
+        'These go back to betting real money:',
+        el('ul', { class: 'ctl-changes' }, off.map((g) => el('li', { text: groupName(g.group) + (g.status.halt && g.status.halt.reason ? ' (stopped: ' + g.status.halt.reason + ')' : '') }))),
+        off.some((g) => g.status.halt && g.status.halt.kind === 'error') ? alsoLine('One of them stopped on an error. Check the exchange’s app first: are the open bets and the balance what you expect?') : null,
+        off.some((g) => g.status.halt && g.status.halt.kind === 'session_stop') ? 'Where a session’s limit was reached, a new session starts: its counters go back to zero.' : null
+      ],
+      run: () => { epoch++; return call('/api/v1/start-all', { method: 'POST', timeout: COMMAND_MS }); }
+    });
+    if (!a.ok || wasSignedOut(a, 'Nothing was turned on')) return;
+    const answer = a.result || a.error.body, left = (Array.isArray(answer.results) ? answer.results : []).filter((r) => !r.ok);
+    if (a.result && a.result.ok) notice('ok', 'Everything is on.');
+    else notice('error', a.error && !a.error.status ? NO_ANSWER : 'Not everything is on.', left.map((r) => groupName(r.group) + ': ' + (r.message || 'still stopped')));
+    afterCommand();
+  }
   const alsoLine = (text) => el('p', { class: 'ctl-warn', text });
 
   async function signOut() {
@@ -403,6 +427,7 @@
   // Every 10 s while the page is visible. `full` also reloads the tabs' states and the change log.
   async function refresh(full) {
     clearTimeout(pollTimer);
+    if (me && current === GENERAL) return refreshGeneral();
     const g = current, asked = epoch, p = panels[g];
     if (!me || !g || !p) return;
     const mine = p.asked = (p.asked || 0) + 1;
@@ -413,7 +438,7 @@
     ];
     if (full || ticks % 3 === 0) {
       jobs.push(
-        call('/api/v1/groups').then((d) => { if (ok() && d.groups && d.groups.length) { groups = d.groups; renderTabs(); } }),
+        call('/api/v1/groups').then((d) => { if (ok() && d.groups && d.groups.length) { groups = d.groups; general.loadedAt = Date.now(); renderTabs(); } }),
         call('/api/v1/audit?limit=20&group=' + encodeURIComponent(g)).then((d) => { if (ok()) { p.audit = d.changes || []; if (g === current) renderAudit(); } }));
     }
     ticks++;
@@ -428,6 +453,18 @@
       tick();
     }
     schedule();
+  }
+  async function refreshGeneral() {
+    const asked = epoch, mine = general.asked = (general.asked || 0) + 1;
+    const ok = () => me && epoch === asked && general.asked === mine;
+    let d = null, error = null;
+    try { d = await call('/api/v1/groups'); } catch (e) { error = e.message; }
+    if (ok()) {
+      if (d && d.groups && d.groups.length) { groups = d.groups; general.loadedAt = Date.now(); renderTabs(); }
+      general.error = error;
+      if (current === GENERAL) renderGeneral();
+    }
+    if (me && general.asked === mine) schedule();
   }
   function schedule() {
     clearTimeout(pollTimer);
@@ -462,6 +499,59 @@
     updateSaveBar();
   }
 
+  // ── General: every bot, each with its switch ────────────────────
+  const general = {};
+  function buildGeneral() {
+    ui.status = ui.form = ui.saveBar = ui.countdown = null;
+    ui.general = el('section', { class: 'ctl-card', 'aria-label': 'All bots' });
+    fill(ui.panel, ui.general);
+    renderGeneral();
+  }
+  function renderGeneral() {
+    const box = ui.general, focusKey = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const age = Date.now() - (general.loadedAt || Date.now()), old = !!general.error && age > STALE_MS;
+    const sum = (f) => groups.reduce((n, g) => n + (f(g.status.today || {}) || 0), 0);
+    const halted = groups.filter((g) => g.status.state === 'halted').length;
+    const mayBet = groups.some((g) => g.status.state === 'running' || (g.status.state === 'offline' && !g.status.halt));
+    const row = (g) => {
+      const st = g.status, halt = st.halt, t = st.today || {}, on = st.state === 'running' || (st.state === 'offline' && !halt);
+      const s = old ? { word: 'Last seen: ' + stateOf(st.state).word, cls: 'offline' } : stateOf(st.state);
+      const sw = toggle('Bets of ' + groupName(g.group), on, () => {
+        sw.querySelector('input').checked = on;             // it shows what is true; the dialog does the asking
+        if (on) stopGroup(g.group); else resumeGroup(g.group);
+      }, { hideLabel: true });
+      const input = sw.querySelector('input');
+      input.dataset.key = g.group;
+      input.disabled = st.state === 'off';                  // nothing to resume: its own tab says what is missing
+      const why = halt ? halt.reason : st.note;
+      return el('li', { class: 'ctl-ses' },
+        el('div', { class: 'ctl-ses-text' },
+          el('button', { class: 'ctl-ses-name', type: 'button', 'data-key': 'open ' + g.group, 'aria-label': 'Open ' + groupName(g.group), text: g.title, onclick: () => switchTo(g.group) }),
+          el('span', { class: 'ctl-tab-state ctl-is-' + s.cls, text: s.word }),
+          el('p', { class: 'ctl-hint' }, 'Today ', el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
+            ' · ' + plural(t.bets, 'bet') + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
+          why ? el('p', { class: 'ctl-hint ctl-ses-why', text: why[0].toUpperCase() + why.slice(1) + (st.state === 'off' ? '. Open its tab to change that.' : '') }) : null),
+        sw);
+    };
+    fill(box,
+      old ? el('p', { class: 'ctl-old', role: 'status', text: 'Can’t refresh: this is from ' + ago(age) + '. ' + general.error }) : null,
+      el('div', { class: 'ctl-score' },
+        el('h2', { class: 'ctl-ses-title', text: 'Today, all bots' }),
+        el('p', { class: 'ctl-score-main' }, el('strong', { class: signClass(sum((t) => t.pnl)), text: gain(Number(sum((t) => t.pnl).toFixed(2))) })),
+        el('p', { text: plural(sum((t) => t.bets), 'bet') + ' · ' + count(sum((t) => t.won)) + ' won · ' + count(sum((t) => t.lost)) + ' lost' })),
+      [...new Set(groups.map((g) => g.venue))].map((v) => {
+        const list = groups.filter((g) => g.venue === v), acc = list.map((g) => g.status).find((s) => isNum(s.account_total)) || {};
+        return el('div', { class: 'ctl-ses-venue' },
+          el('h3', {}, v, el('span', { class: 'ctl-muted', text: 'Account ' + usd(acc.account_total) })),
+          el('ul', { class: 'ctl-ses-list' }, list.map(row)));
+      }),
+      el('div', { class: 'ctl-actions' },
+        el('button', { class: 'btn btn-primary', type: 'button', 'data-key': 'all-on', text: 'Turn all on', disabled: !halted, onclick: startAll }),
+        el('button', { class: 'btn ctl-btn-red', type: 'button', 'data-key': 'all-off', text: 'Turn all off', disabled: !mayBet, onclick: stopAll })),
+      el('p', { class: 'ctl-muted ctl-stops-note', text: 'Off means no new bets. ' + OPEN_BETS }));
+    if (focusKey) { const b = box.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+
   // ── Panel ───────────────────────────────────────────────────────
   function buildPanel() {
     const p = panels[current] || (panels[current] = {});
@@ -491,8 +581,8 @@
     ui.badge = el('span', { class: 'ctl-badge ctl-is-' + s.cls, text: s.word });
 
     const btn = (key, text, cls, onclick) => el('button', { class: 'btn ' + cls, type: 'button', 'data-key': key, text, onclick });
-    const stopBtn = () => btn('stop', 'Stop', 'ctl-btn-red', stopGroup);
-    const resumeBtn = () => btn('resume', halt && halt.kind === 'session_stop' ? 'Start new session' : 'Resume', 'btn-primary', resumeGroup);
+    const stopBtn = () => btn('stop', 'Stop', 'ctl-btn-red', () => stopGroup(current));
+    const resumeBtn = () => btn('resume', halt && halt.kind === 'session_stop' ? 'Start new session' : 'Resume', 'btn-primary', () => resumeGroup(current));
     const buttons = {
       running: () => [stopBtn(), btn('session', 'Start new session', 'btn-outline', newSession)],
       halted: () => [resumeBtn()],

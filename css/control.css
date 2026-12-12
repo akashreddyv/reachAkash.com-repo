@@ -98,6 +98,22 @@
 .ctl-actions:empty { display: none; }
 .ctl-actions .btn { flex: 1 1 auto; }
 
+/* ── General: one switch per bot ── */
+.ctl .ctl-ses-title { margin: 0; font-family: var(--font-body); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.ctl-ses-venue { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.ctl-ses-venue h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; }
+.ctl-ses-venue h3 span { font-family: var(--font-body); font-size: 14px; font-weight: 500; }
+.ctl-ses-list { list-style: none; margin: 0; padding: 0; }
+.ctl-ses { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; }
+.ctl-ses + .ctl-ses { border-top: 1px solid var(--border); }
+.ctl-ses-text { min-width: 0; overflow-wrap: anywhere; }
+.ctl-ses-name { display: block; min-height: 32px; padding: 0; border: none; background: none; color: var(--white); font: 600 16px var(--font-body); text-align: left; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; cursor: pointer; }
+.ctl-ses .ctl-hint { margin-top: 2px; }
+.ctl-ses .ctl-ses-why { color: var(--text); }
+.ctl-ses .ctl-switch { flex-shrink: 0; }
+.ctl-ses .ctl-switch input:disabled { cursor: not-allowed; }
+.ctl-ses .ctl-switch input:disabled + .ctl-track { opacity: var(--ctl-dim); }
+
 /* ── Form ── */
 .ctl-form { border: none; min-width: 0; }
 .ctl-readonly { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); }
