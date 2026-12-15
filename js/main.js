@@ -141,7 +141,8 @@ document.addEventListener("DOMContentLoaded", function () {
     'website': 'What is the site for, which pages do you have in mind, and are there sites you like?',
     'software': 'What would you like to build or automate, and how is it done today?',
     'ai-agents': 'Which task would you like to hand off, and how do you do it today?',
-    'ai-coaching': 'Who is the coaching for, and what would you like to get better at?'
+    'ai-coaching': 'Who is the coaching for, and what would you like to get better at?',
+    '3d-printing': 'What would you like printed, roughly how big, in which colours, and where are you? Email a file or photo to mail@reachakash.com.'
   };
   const askFor = () => { if (msgBox) msgBox.placeholder = PROMPTS[topicBox.value] || "What's on your mind?"; };
   if (form && topicBox) {

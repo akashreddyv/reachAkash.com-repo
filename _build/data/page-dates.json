@@ -1,7 +1,7 @@
 {
   "/": {
-    "date": "2026-11-30",
-    "hash": "05205efe95d7"
+    "date": "2026-12-15",
+    "hash": "c624a2ac414b"
   },
   "/bots": {
     "date": "2026-11-24",
@@ -20,8 +20,8 @@
     "hash": "c3da5a11a08c"
   },
   "/contact": {
-    "date": "2026-11-29",
-    "hash": "5de426c84804"
+    "date": "2026-12-15",
+    "hash": "3c25cf608cd8"
   },
   "/delivery": {
     "date": "2026-12-01",
@@ -48,16 +48,16 @@
     "hash": "b1625dae765b"
   },
   "/personal": {
-    "date": "2026-11-14",
-    "hash": "f6f2bf125f59"
+    "date": "2026-12-15",
+    "hash": "c7e0ce42241d"
   },
   "/privacy": {
     "date": "2026-11-29",
     "hash": "db32b7404998"
   },
   "/professional": {
-    "date": "2026-11-14",
-    "hash": "db7c5ccf4e5a"
+    "date": "2026-12-15",
+    "hash": "578b28cb455f"
   },
   "/projects": {
     "date": "2026-12-15",
@@ -200,8 +200,12 @@
     "hash": "614918e761a2"
   },
   "/services": {
-    "date": "2026-11-30",
-    "hash": "13e6fcbf2296"
+    "date": "2026-12-15",
+    "hash": "6da07febadf0"
+  },
+  "/services/3d-printing": {
+    "date": "2026-12-15",
+    "hash": "d54653948bd3"
   },
   "/services/ai-agents": {
     "date": "2026-11-23",
@@ -220,8 +224,8 @@
     "hash": "d701c87b73b3"
   },
   "/socials": {
-    "date": "2026-11-14",
-    "hash": "a256b3e4325a"
+    "date": "2026-12-15",
+    "hash": "f360d922fd52"
   },
   "/suggestions": {
     "date": "2026-11-29",

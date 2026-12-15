@@ -1,6 +1,6 @@
 # Akash Reddy
 
-> Akash Reddy (full name Vurenuka Akash Reddy; also known as V Akash Reddy, V Akash and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA. Originally from Hyderabad, India. Through Reach Akash (reachakash.com) he offers custom software, custom AI agents, AI coaching and website development in Detroit, Michigan.
+> Akash Reddy (full name Vurenuka Akash Reddy; also known as V Akash Reddy, V Akash and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA. Originally from Hyderabad, India. Through Reach Akash (reachakash.com) he offers custom software, custom AI agents, AI coaching, website development and 3D printing in Detroit, Michigan.
 
 ## Pages
 
@@ -21,6 +21,7 @@
 - [Website development](https://reachakash.com/services/website-development): Website developer in Detroit, MI: Akash Reddy designs and builds fast, mobile-friendly websites, from one-page sites to full business websites.
 - [Custom AI agents](https://reachakash.com/services/ai-agents): Custom AI agents from Akash Reddy in Detroit, MI: agents that use your documents and tools to answer questions, draft replies and run workflows.
 - [AI coaching](https://reachakash.com/services/ai-coaching): AI coaching from Akash Reddy in Detroit, MI: one-on-one or team sessions on using ChatGPT, Claude and other AI tools in your everyday work.
+- [3D printing](https://reachakash.com/services/3d-printing): 3D printing in Detroit, Pontiac, Auburn Hills and Rochester Hills, MI, shipped across the US: logo keychains, signs, gifts and models in up to 4 colours.
 - [Suggestions](https://reachakash.com/suggestions): Suggestion box: send Akash Reddy an idea for the site, a project, a service or a referral to add. Name and email are optional.
 
 ## Identity
@@ -45,6 +46,7 @@
 - Website development: Fast, mobile-friendly websites built around what you need, from a one-page site to a full business website. https://reachakash.com/services/website-development
 - Custom AI agents: AI agents built around your work that use your documents and tools to handle repeat tasks. https://reachakash.com/services/ai-agents
 - AI coaching: One-on-one or team coaching on using AI tools in your everyday work. https://reachakash.com/services/ai-coaching
+- 3D printing: Custom 3D prints in PLA, in up to four colours: logo keychains, signs, nameplates, gifts, models and simple parts, designed from your file, photo or idea. https://reachakash.com/services/3d-printing
 - All services: https://reachakash.com/services
 
 ## Contact
