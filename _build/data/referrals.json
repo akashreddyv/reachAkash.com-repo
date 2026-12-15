@@ -196,6 +196,7 @@
     },
     {
       "termsUrl": "https://kalshi.com/tc/500",
+      "asOf": "2026-12-11",
       "logo": "/images/referrals/kalshi.png",
       "name": "Kalshi",
       "code": null,
@@ -208,8 +209,7 @@
       "forYou": "a $40 referral bonus in trading credit for new Kalshi users",
       "id": "kalshi",
       "category": "investing",
-      "lastVerified": "2026-12-11",
-      "asOf": "2026-12-11"
+      "lastVerified": "2026-12-11"
     },
     {
       "termsUrl": "https://www.cftc.gov/filings/orgrules/rules08102614982.pdf",
@@ -234,13 +234,13 @@
       "logo": "/images/referrals/betr.png",
       "name": "Betr",
       "code": null,
-      "iGet": "$20 in Betr Bucks when you qualify",
+      "iGet": "$50 in Betr Bucks when you qualify",
       "publish": true,
       "url": "https://promos.betr.app/referafriend/arcade?userId=b9398f02-ebf6-4323-99b4-d18d3c237d0a",
       "note": "US only, 18+ or the legal age where you live, not in Massachusetts, and Betr isn't legal in every state. Sign up in the iOS or Android app, not on mobile web. Playing for real money carries risk.",
-      "headline": "$20 in Betr Bucks",
+      "headline": "$50 in Betr Bucks",
       "region": "US",
-      "forYou": "$20 in Betr Bucks after you deposit $20 and play $20 in cash entries",
+      "forYou": "$50 in Betr Bucks after you deposit $20 and play $20 in cash entries",
       "id": "betr",
       "category": "sports-picks",
       "lastVerified": "2026-11-27"
@@ -400,10 +400,11 @@
       "logo": "/images/referrals/topcashback.png",
       "name": "TopCashback",
       "code": null,
-      "iGet": "$10 once you have earned $10 in cash back within 365 days of joining",
+      "iGet": "$40 once you have earned $10 in cash back within 365 days of joining",
       "publish": true,
       "url": "https://www.topcashback.com/ref/Member946084224034/?source=App-iOS-TAFPage",
       "note": "There's no sign-up bonus for you with this link; I get $10 once you've earned $10 in cash back.",
+      "headline": "$40 Bonus Cashback",
       "region": "US",
       "forYou": "cash back when you shop at thousands of stores through TopCashback",
       "id": "topcashback",
