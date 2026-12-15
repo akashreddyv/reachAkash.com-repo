@@ -18,7 +18,7 @@
     <meta property="og:image" content="https://reachakash.com/images/brand/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <!-- Logo 1: the reachAkash logo in 3D (built from /images/brand/lockup.svg), with Play, views and height.
-         Logo 2: the crystal logo. The previous version of this viewer is kept at /pages/archive/logo-viewer-v1.html.
+         Logo 2: the 3 Point Trishul logo (three crystals). The previous version of this viewer is kept at /pages/archive/logo-viewer-v1.html.
          Lives at /projects/logodesigns; /pages/RCG.html (its old URL) redirects here. -->
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -94,8 +94,8 @@
 <body class="mode-rak">
 
 <div id="toggle">
-    <button id="btnRak" class="active" type="button">Logo 1</button>
-    <button id="btnCrystal" type="button">Logo 2</button>
+    <button id="btnRak" class="active" type="button">reachAkash</button>
+    <button id="btnCrystal" type="button">3 Point Trishul</button>
 </div>
 
 <details id="controls">
@@ -445,11 +445,15 @@ rebuildCrystal();
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Opened from the big logo on the home page (?logo=reachakash): just the reachAkash logo,
 // with no Logo 1 / Logo 2 switch (hidden by the .only-rak rule in the CSS).
-const ONLY_RAK = new URLSearchParams(location.search).get('logo') === 'reachakash';
+const LOGO = new URLSearchParams(location.search).get('logo');
+const ONLY_RAK = LOGO === 'reachakash';
+const ONLY_TRISHUL = LOGO === 'trishul';   // from the 3D Designs page: just the 3 Point Trishul logo
+if (ONLY_TRISHUL) document.documentElement.classList.add('only-rak');
 if (ONLY_RAK) document.documentElement.classList.add('only-rak');
 
 function setMode(mode) {
     if (ONLY_RAK) mode = 'rak';
+    if (ONLY_TRISHUL) mode = 'crystal';
     rak.visible = mode === 'rak';
     crystalGroup.visible = mode === 'crystal';
     $('btnRak').classList.toggle('active', mode === 'rak');

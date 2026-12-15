@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Designs | Akash Reddy</title>
+<meta name="description" content="Logos and 3D-printed designs by Akash Reddy. Turn each one in 3D, pull it apart and look at every part.">
+<link rel="canonical" href="https://reachakash.com/projects/3d-designs">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Tiles: logos open /projects/logodesigns; models open the viewer here (#car-e350 etc.).
+     Model files in /projects/3d/ come from tools/web_export.py in the 3-D-printmodels-repo. -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0d0d0f;color:#eee;font:16px/1.5 Montserrat,system-ui,sans-serif}
+a{color:inherit}
+header{max-width:1240px;margin:0 auto;padding:28px 18px 8px}
+header a.back{font-size:14px;color:#aaa;text-decoration:none}
+h1{font-size:40px;line-height:1.05;margin:10px 0 6px;font-weight:700}h1 span{color:#FF0000}
+header p{margin:0;color:#aaa}
+#grid{max-width:1240px;margin:0 auto;padding:20px 18px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tile{display:block;background:#18181c;border:1px solid #26262c;border-radius:12px;overflow:hidden;text-decoration:none;cursor:pointer;transition:border-color .15s,transform .15s}
+.tile:hover,.tile:focus-visible{border-color:#FF0000;transform:translateY(-2px);outline:none}
+.tile .pic{aspect-ratio:4/3;background:radial-gradient(circle at 50% 40%,#2c2c33,#111114);display:flex;align-items:center;justify-content:center}
+.tile .pic img{max-width:78%;max-height:78%;object-fit:contain}
+.tile .pic img.shot{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:cover}
+.tile .t{padding:12px 14px 14px}.tile b{display:block;font-size:17px}.tile small{color:#999;font-size:13px}
+#viewer{position:fixed;inset:0;background:#111114;display:none;z-index:10}
+#viewer.on{display:block}
+#c{width:100%;height:100%;display:block;touch-action:none}
+#bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+button{font:600 14px Montserrat,sans-serif;color:#eee;background:rgba(30,30,36,.9);border:1px solid #333;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:#FF0000}button:focus-visible{outline:2px solid #FF0000}
+#name{font-weight:700;font-size:18px;text-shadow:0 1px 4px #000}
+#panel{position:absolute;right:12px;top:70px;width:min(290px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;background:rgba(22,22,26,.92);border:1px solid #2c2c33;border-radius:10px;padding:12px}
+#panel label{display:flex;align-items:center;gap:8px;font-size:14px;padding:5px 2px;cursor:pointer}
+#panel input[type=checkbox]{width:18px;height:18px;accent-color:#FF0000}
+#panel input[type=range]{width:100%;accent-color:#FF0000}
+#panel h3{margin:6px 0 4px;font-size:13px;color:#aaa;font-weight:600}
+#panel .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#panel .row button{padding:6px 10px;min-height:36px;font-size:13px}
+#panel .sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid #555}
+#panel.hide{display:none}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#aaa}
+#note{position:absolute;left:12px;bottom:10px;font-size:12px;color:#888;max-width:calc(100% - 24px)}
+body.shot #bar,body.shot #panel,body.shot #note{display:none}
+@media(max-width:600px){h1{font-size:32px}#panel{top:auto;bottom:34px;max-height:45%}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/projects">← Projects</a>
+  <h1>3D <span>Designs</span></h1>
+  <p>Logos and things I design and 3D print. Click one to turn it, pull it apart and look at each part.</p>
+</header>
+<main id="grid"></main>
+
+<div id="viewer" role="dialog" aria-label="3D viewer">
+  <canvas id="c"></canvas>
+  <div id="bar"><button id="close" type="button">← Back</button><span id="name"></span><button id="tog" type="button">Parts</button></div>
+  <div id="panel">
+    <h3>Pull apart</h3>
+    <input type="range" id="ex" min="0" max="1" step="0.01" value="0" aria-label="Pull the parts apart">
+    <div class="row"><button type="button" id="spin">Spin: off</button><button type="button" id="reset">Reset view</button></div>
+    <h3>Parts</h3>
+    <div class="row"><button type="button" id="all">Show all</button><button type="button" id="none">Hide all</button></div>
+    <div id="parts"></div>
+  </div>
+  <div id="msg"></div>
+  <div id="note"></div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const ITEMS = [
+  {name:'reachAkash logo', sub:'Logo · 3D', img:'/images/brand/reachakash-symbol.png', href:'/projects/logodesigns?logo=reachakash'},
+  {name:'3 Point Trishul logo', sub:'Logo · 3D', img:'/images/logos/raptor-consultants-group.svg', href:'/projects/logodesigns?logo=trishul'},
+  {id:'keychains', name:'Keychains', sub:'3D print · logo on top, QR codes underneath'},
+  {id:'car-e350', name:'Mercedes E350 cabriolet, 1:20', sub:'3D print · body, doors, top, windows, wheels',
+   note:'Redesigned by Akash Reddy: interior, colours and print-ready parts. Started from a model by Nieve5677 (CC BY 4.0).'},
+  {id:'snow-pusher', name:'Snow pusher and ice scraper', sub:'3D print · handle in sections, printed joiners'},
+  {id:'card-holder', name:'Card holder', sub:'3D print · base, frame and cover'},
+  {id:'wallet', name:'Wallet with sliding lid', sub:'3D print · box and lid'},
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('grid').innerHTML = ITEMS.map(it => {
+  const pic = it.img ? `<img src="${it.img}" alt="">` : `<img class="shot" src="/projects/3d/${it.id}.jpg" alt="" loading="lazy">`;
+  const href = it.href || '#' + it.id;
+  return `<a class="tile" href="${href}"><div class="pic">${pic}</div><div class="t"><b>${esc(it.name)}</b><small>${esc(it.sub)}</small></div></a>`;
+}).join('');
+
+const $ = id => document.getElementById(id);
+if (location.search.includes("shot")) document.body.classList.add("shot");   // for making the tile pictures
+const canvas = $('c'), renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x16161a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(1, 2, 1.5); scene.add(sun);
+const back = new THREE.DirectionalLight(0xffffff, 0.6); back.position.set(-1.5, 1, -1); scene.add(back);
+const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 10000);
+const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true;
+const loader = new GLTFLoader();
+let model = null, parts = [], size = 1, center = new THREE.Vector3(), live = false;
+
+function fit() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(fit).observe(canvas);
+
+function resetView() {
+  const d = size * 2.3 / Math.min(1, cam.aspect);
+  cam.position.set(center.x + d * .75, center.y + d * .55, center.z + d * .85);
+  ctl.target.copy(center); ctl.update();
+}
+
+function explode(k) {
+  for (const p of parts) p.node.position.copy(p.home).addScaledVector(p.dir, k * size * .45);
+}
+
+async function open(id) {
+  const it = ITEMS.find(i => i.id === id); if (!it) return close(true);
+  $('viewer').classList.add('on'); live = true; fit();
+  $('name').textContent = it.name; $('note').textContent = it.note || 'Drag to turn · scroll or pinch to zoom';
+  $('msg').textContent = 'Loading…'; $('parts').innerHTML = ''; $('ex').value = 0;
+  if (model) { scene.remove(model); model = null; }
+  try {
+    const g = await loader.loadAsync(`/projects/3d/${id}.glb`, e => { if (e.total) $('msg').textContent = `Loading… ${Math.round(e.loaded / e.total * 100)}%`; });
+    if (location.hash.slice(1) !== id) return;
+    model = g.scene; scene.add(model);
+    const box = new THREE.Box3().setFromObject(model); box.getCenter(center);
+    size = box.getSize(new THREE.Vector3()).length() / 2;
+    cam.near = size / 100; cam.far = size * 50; cam.updateProjectionMatrix();
+    parts = model.children.filter(n => n.isMesh || n.children.length).map(node => {
+      const c = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
+      const dir = c.sub(center); if (dir.length() < size * .02) dir.set(0, 1, 0);
+      const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
+      return {node, home: node.position.clone(), dir: dir.normalize(), name: node.name.replace(/_/g, ' '), color: '#' + mesh.material.color.getHexString()};
+    });
+    $('parts').innerHTML = parts.map((p, i) => `<label><input type="checkbox" checked data-i="${i}"><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</label>`).join('');
+    $('msg').textContent = ''; resetView();
+  } catch (e) { $('msg').textContent = 'Could not load this model.'; }
+}
+
+function close(fromHash) {
+  $('viewer').classList.remove('on'); live = false; ctl.autoRotate = false; $('spin').textContent = 'Spin: off';
+  if (!fromHash) history.pushState('', '', location.pathname + location.search);
+}
+
+$('ex').oninput = e => explode(+e.target.value);
+$('parts').onchange = e => { const p = parts[e.target.dataset.i]; if (p) p.node.visible = e.target.checked; };
+$('all').onclick = () => { parts.forEach(p => p.node.visible = true); $('parts').querySelectorAll('input').forEach(i => i.checked = true); };
+$('none').onclick = () => { parts.forEach(p => p.node.visible = false); $('parts').querySelectorAll('input').forEach(i => i.checked = false); };
+$('spin').onclick = () => { ctl.autoRotate = !ctl.autoRotate; $('spin').textContent = 'Spin: ' + (ctl.autoRotate ? 'on' : 'off'); };
+$('reset').onclick = resetView;
+$('tog').onclick = () => $('panel').classList.toggle('hide');
+$('close').onclick = () => close(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && live) close(false); });
+const route = () => { const id = location.hash.slice(1); if (ITEMS.some(i => i.id === id)) open(id); else close(true); };
+addEventListener('hashchange', route); route();
+
+(function loop() { requestAnimationFrame(loop); if (!live) return; ctl.update(); renderer.render(scene, cam); })();
+window.viewer3d = { explode, resetView };
+</script>
+</body>
+</html>
