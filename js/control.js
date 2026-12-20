@@ -244,7 +244,7 @@
       })),
       inVenue.length > 1 ? el('div', { class: 'ctl-tabrow ctl-tabrow-2', role: 'group', 'aria-label': now.venue + ' bots' },
         inVenue.map((g) => tab(g.title, g.status.state, g.group === current, () => switchTo(g.group)))) : null);
-    if (focused >= 0) { const b = ui.tabs.querySelectorAll('button')[focused]; if (b) b.focus(); }
+    if (focused >= 0) { const b = ui.tabs.querySelectorAll('button')[focused]; if (b) b.focus({ preventScroll: true }); }   // never scroll the page on a refresh
   }
   const lastIn = {};
 
@@ -628,7 +628,7 @@
           (isNum(st.session.start_total) ? ', started with ' + usd(st.session.start_total) : '') : ''),
         score('Today', st.today, 'since midnight in New York')),
       el('div', { class: 'ctl-actions' }, (buttons[st.state] || buttons.offline)()));
-    if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus(); }
+    if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
   const fact = (label, ...value) => el('div', {}, el('dt', { text: label }), el('dd', {}, value));
@@ -1062,7 +1062,7 @@
       el('div', { class: 'ctl-actions' },
         st.state === 'halted' ? (shared ? null : btn('resume', 'Switch stops on', 'btn-primary', () => resumeGroup(current)))
           : btn('stop', 'Switch stops off', 'ctl-btn-red', () => stopGroup(current))));
-    if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus(); }
+    if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
   function leftText(iso) {
