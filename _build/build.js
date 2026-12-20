@@ -262,6 +262,7 @@ function renderPage(route) {
       ? '  <meta property="profile:first_name" content="Akash">\n  <meta property="profile:last_name"  content="Reddy">\n'
       : '',
     headExtra,
+    manifest: route.manifest || '/site.webmanifest',
     jsonld: jsonLd(ld),
     slug: route.slug,
     content,

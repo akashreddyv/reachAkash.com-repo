@@ -474,6 +474,9 @@ const routes = [
     ogTitle: 'Control panel',
     ogDesc: 'Private page.',
     headExtra: '  <link rel="stylesheet" href="/css/control.css">\n  <script src="/js/control.js" defer></script>\n',
+    // Its own app (Akash 2026-12-20: "how do i reach the bot control through that?"): installed from this page, the
+    // home-screen icon opens the control panel, not the home page.
+    manifest: '/bots-control.webmanifest',
     jsonld: []
   },
 
