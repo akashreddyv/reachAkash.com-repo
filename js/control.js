@@ -666,6 +666,7 @@
     ui.badge.className = 'ctl-badge ctl-is-' + (old ? 'offline' : s.cls);
     const word = (old ? 'Last seen: ' : '') + (st.state === 'running' && isManual(current) ? 'Watching' : s.word);
     if (ui.badge.textContent !== word) ui.badge.textContent = word;
+    if (ui.manual && isManual(current)) renderManual();      // the time left each second; a bet whose time is up goes
   }
   setInterval(tick, 1000);
 
@@ -1045,7 +1046,7 @@
     ui.old = el('p', { class: 'ctl-old', role: 'status', hidden: true });
     ui.badge = el('span', { class: 'ctl-badge ctl-is-' + s.cls, text: s.word === 'Running' ? 'Watching' : s.word });
     const btn = (key, text, cls, onclick) => el('button', { class: 'btn ' + cls, type: 'button', 'data-key': key, text, onclick });
-    const armed = (d.positions || []).filter((r) => r.stop && ['watching', 'partly sold', 'off'].includes(r.stop.state)).length;
+    const armed = openBets(d).filter((r) => r.stop && ['watching', 'partly sold', 'off'].includes(r.stop.state)).length;
     fill(ui.status,
       el('h2', { class: 'visually-hidden', text: 'Status of the stops on your bets' }),
       ui.old,
@@ -1065,6 +1066,9 @@
     if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
+  // Akash 2026-12-19: "once the time is done, or once it is actually sold, make sure it's gone, so that I don't confuse
+  // with my other bets". The bot stops listing them too; this hides one the second its window ends, without waiting.
+  const openBets = (d) => (d.positions || []).filter((r) => !r.end || Date.parse(r.end) > Date.now());
   function leftText(iso) {
     if (!iso) return null;
     const s = Math.round((Date.parse(iso) - Date.now()) / 1000);
@@ -1129,7 +1133,7 @@
   function renderManual() {
     const p = panels[current], d = p.data;
     if (!ui.manual || !d) return;
-    const rows = d.positions || [];
+    const rows = openBets(d);
     ui.mhead.textContent = d.read_at ? 'Read from the exchange ' + ago(Date.now() - Date.parse(d.read_at)) + '. A bet you make shows here within a few seconds.' : '';
     ui.mempty.textContent = rows.length ? '' : 'No bets of yours are open now.';
     ui.mempty.hidden = !!rows.length;
