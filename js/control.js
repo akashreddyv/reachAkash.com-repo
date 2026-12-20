@@ -520,7 +520,8 @@
   const general = {};
   function buildGeneral() {
     ui.status = ui.form = ui.saveBar = ui.countdown = null;
-    ui.general = el('section', { class: 'ctl-card', 'aria-label': 'All bots' });
+    ui.panel.className = 'ctl-panel is-general';
+    ui.general = el('section', { class: 'ctl-card ctl-general', 'aria-label': 'All bots' });
     fill(ui.panel, ui.general);
     renderGeneral();
   }
@@ -575,6 +576,7 @@
     const p = panels[current] || (panels[current] = {});
     if (isManual(current)) return buildManual(p);
     ui.manual = null;
+    ui.panel.className = 'ctl-panel is-bots';
     ui.status = el('section', { class: 'ctl-card ctl-status', 'aria-label': 'Status' });
     ui.settings = el('div', { class: 'ctl-settings' });
     ui.bets = el('section', { class: 'ctl-section' });
@@ -678,7 +680,7 @@
     ui.saveBar = el('div', { class: 'ctl-save' }, ui.saveText, ui.discard, ui.save);
     const set = el('fieldset', { class: 'ctl-form', disabled: ro },
       el('legend', { class: 'visually-hidden', text: 'Settings' }),
-      strategiesSection(p), sessionSection(p), stopsSection(p), telegramSection(p));
+      strategiesSection(p), el('div', { class: 'ctl-cols' }, sessionSection(p), stopsSection(p), telegramSection(p)));
     ui.form = set;
     fill(ui.settings,
       ro ? el('p', { class: 'ctl-readonly', text: 'These settings are read-only for now' + (d.editable_note ? ': ' + d.editable_note : '') + (/[.!?]$/.test(d.editable_note || '') ? '' : '.') }) : null,
@@ -728,6 +730,8 @@
     let f = null;
     for (let at = path; at && !f; at = at.includes('.') ? at.slice(0, at.lastIndexOf('.')) : '') f = findField(at);
     if (!f) return false;
+    const box = f.closest('details');
+    if (box) box.open = true;
     const e = f.querySelector('.ctl-error'), input = f.querySelector('input, select, button');
     e.textContent = message;
     e.hidden = false;
@@ -821,12 +825,29 @@
       }), el('span', { text: c }))));
 
     ui.rowStats[r.id] = el('p', { class: 'ctl-row-stats' });
+    const open = p.open || (p.open = new Set());
+    const sumText = el('span', { class: 'ctl-more-text' });
+    const summarize = () => {
+      const t = timings.find((x) => x.value === r.timing);
+      sumText.textContent = [r.mode === 'real' ? 'Real money' : 'Paper', plural(r.shares, 'share'), t ? t.label : null,
+        (isNum(r.min_price) ? cents(r.min_price) + '–' : 'up to ') + cents(r.max_price),
+        isNum(r.max_bets_per_session) ? 'max ' + plural(r.max_bets_per_session, 'bet') : null,
+        r.coins.length ? r.coins.join(' ') : 'no ' + (known.coins_label || 'coins').toLowerCase()].filter(Boolean).join(' · ');
+    };
+    card.addEventListener('input', summarize);
+    card.addEventListener('change', summarize);
+    const more = el('details', { class: 'ctl-more', open: open.has(r.id) },
+      el('summary', {}, el('span', { class: 'ctl-more-label', text: 'Settings' }), sumText));
+    more.addEventListener('toggle', () => { if (more.open) open.add(r.id); else open.delete(r.id); });
+    summarize();
     fill(card,
       el('div', { class: 'ctl-row-head' },
         el('div', { class: 'ctl-row-title' }, el('h3', { text: r.label }), twin ? buysWhen : null),
         toggle(r.label + ' on', r.enabled, (on) => { r.enabled = on; look(); changed(at + 'enabled'); }, { hideLabel: true })),
       known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       ui.rowStats[r.id],
+      more);
+    more.append(
       el('div', { class: 'ctl-details' },
         field(at + 'mode', 'Bets with', modes, { cls: 'ctl-wide' }),
         note,
@@ -986,6 +1007,7 @@
   // or less. The rows are kept and updated in place, so a stop being typed is never wiped by the next refresh.
   function buildManual(p) {
     ui.form = ui.saveBar = ui.settings = null;
+    ui.panel.className = 'ctl-panel is-manual';
     ui.status = el('section', { class: 'ctl-card ctl-status', 'aria-label': 'Status' });
     ui.manual = el('section', { class: 'ctl-section', 'aria-label': 'Your open bets' });
     ui.mlist = el('ul', { class: 'ctl-list ctl-mb-list' });
@@ -1091,7 +1113,7 @@
     row.title = el('strong', {});
     row.pnl = el('strong', {});
     row.sub = el('div', { class: 'ctl-li-sub' });
-    row.input = el('input', { type: 'number', min: '1', max: '99', step: '1', inputmode: 'numeric', placeholder: 'e.g. 40',
+    row.input = el('input', { type: 'number', min: '1', max: '99', step: '1', inputmode: 'numeric',
       'aria-label': 'Stop, in cents', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setStop(row, key, row.input.value); } } });
     row.input.addEventListener('wheel', () => row.input.blur(), { passive: true });
     row.set = el('button', { class: 'btn btn-primary', type: 'button', text: 'Set stop', onclick: () => setStop(row, key, row.input.value) });
