@@ -165,7 +165,12 @@
 .ctl-row.is-off .ctl-details:focus-within { opacity: 1; }
 .ctl-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ctl-row-title { min-width: 0; overflow-wrap: anywhere; }
-.ctl-row-title span { display: block; font-size: 14px; color: var(--text); }
+.ctl-row-title > span { display: block; font-size: 14px; color: var(--text); }
+/* Real or Paper, next to the name (Akash 2026-12-20: "cleaner and simpler") */
+.ctl-mode-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11px/1.6 var(--font-body); letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px; }
+.ctl-mode-tag.is-real { background: var(--btn-bg); color: var(--on-accent); }
+.ctl-mode-tag.is-paper { border: 1px dashed var(--muted); color: var(--muted); }
+.ctl-more > .ctl-desc { margin-top: 10px; }
 .ctl-desc { font-size: 14px; margin-top: 4px; }
 .ctl-row-stats { margin-top: 10px; font-size: 14px; }
 .ctl-row-stats:empty { display: none; }
@@ -181,6 +186,19 @@
 .ctl-more-text { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 .ctl-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ctl-row .ctl-more .ctl-details { margin-top: 12px; }
+/* Session, Stop loss, Telegram: one line each with what is set; they open on a tap */
+.ctl-folds { display: grid; gap: 10px; margin-top: 32px; }
+.ctl-fold { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 4px; }
+.ctl-fold > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; min-height: 52px; padding: 14px 16px; list-style: none; cursor: pointer; }
+.ctl-fold > summary::-webkit-details-marker { display: none; }
+.ctl-fold > summary::before { content: '▸'; color: var(--muted); }
+.ctl-fold[open] > summary::before { content: '▾'; }
+.ctl-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl .ctl-fold > summary h2 { margin: 0; font-size: 17px; }
+.ctl-fold > summary .ctl-more-text { font-size: 14px; }
+.ctl-folds > .ctl-fold { margin: 0; }
+.ctl-save:not(.is-dirty) { display: none; }      /* the save bar shows once something is changed */
+.ctl-fold > .ctl-card { border: none; border-top: 1px solid var(--border); border-radius: 0 0 4px 4px; background: none; }
 
 .ctl-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ctl-seg label, .ctl-chip { position: relative; cursor: pointer; }
@@ -255,15 +273,10 @@
    space on the sides too but dont cluster it"). Phones keep the single column above. ── */
 @media (min-width: 900px) {
   .ctl-rows { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
-  .ctl-rows .ctl-details, .ctl-cols .ctl-details { grid-template-columns: 1fr 1fr; }
-  .ctl-rows .ctl-details > .ctl-wide, .ctl-rows .ctl-details > .ctl-half,
-  .ctl-cols .ctl-details > .ctl-wide, .ctl-cols .ctl-details > .ctl-half { grid-column: 1 / -1; }
-  /* session and Telegram on the left, the stop loss (the longest) on the right */
-  .ctl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; margin-top: 40px; }
-  .ctl-cols > .ctl-section { margin: 0 0 24px; }
-  .ctl-cols > :nth-child(1) { grid-column: 1; grid-row: 1; }
-  .ctl-cols > :nth-child(2) { grid-column: 2; grid-row: 1 / 3; }
-  .ctl-cols > :nth-child(3) { grid-column: 1; grid-row: 2; }
+  .ctl-rows .ctl-details { grid-template-columns: 1fr 1fr; }
+  .ctl-rows .ctl-details > .ctl-wide, .ctl-rows .ctl-details > .ctl-half { grid-column: 1 / -1; }
+  /* an open stop loss or Telegram: its switches side by side */
+  .ctl-fold .ctl-stops { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 32px; }
 }
 @media (min-width: 1000px) {
   /* General: the two exchanges side by side */
@@ -290,7 +303,6 @@
   .ctl-bar, .ctl-notice { padding-left: 32px; padding-right: 32px; }
   .ctl-save { margin-left: 0; margin-right: 0; border-radius: 4px; }
   .ctl-section { margin-top: 32px; }
-  .ctl-cols { margin-top: 32px; }
 
   /* A bots tab: the status across the top, the settings on the left, recent bets and changes in a column on the right */
   .ctl-panel.is-bots { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start; }

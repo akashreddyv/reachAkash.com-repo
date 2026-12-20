@@ -308,6 +308,8 @@
 
   // ── Commands ────────────────────────────────────────────────────
   const OPEN_BETS = 'Bets already open run to their end.';
+  // A stop's reason as the exchange wrote it can be long and full of underscores: shown short, all of it on hover.
+  const tidy = (t) => { t = String(t).replace(/_/g, ' ').trim(); t = t[0].toUpperCase() + t.slice(1); return t.length > 140 ? t.slice(0, 137).trimEnd() + '…' : t; };
   const NO_ANSWER = 'No answer from the bots’ server, so it may or may not have worked. Check the status below.';
 
   // The sign-in had ended when the button was pressed: say on the sign-in screen that nothing happened.
@@ -541,15 +543,15 @@
       const input = sw.querySelector('input');
       input.dataset.key = g.group;
       input.disabled = st.state === 'off';                  // nothing to resume: its own tab says what is missing
-      const why = halt ? halt.reason : st.note;
+      const why = halt ? halt.reason : st.state === 'off' ? st.note : null;
       return el('li', { class: 'ctl-ses' },
         el('div', { class: 'ctl-ses-text' },
           el('button', { class: 'ctl-ses-name', type: 'button', 'data-key': 'open ' + g.group, 'aria-label': 'Open ' + groupName(g.group), text: g.title, onclick: () => switchTo(g.group) }),
           el('span', { class: 'ctl-tab-state ctl-is-' + s.cls, text: s.word }),
           st.summary != null ? el('p', { class: 'ctl-hint', text: st.summary })
-            : el('p', { class: 'ctl-hint' }, 'Today ', el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
-              ' · ' + plural(t.bets, 'bet') + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
-          why ? el('p', { class: 'ctl-hint ctl-ses-why', text: why[0].toUpperCase() + why.slice(1) + (st.state === 'off' ? '. Open its tab to change that.' : '') }) : null),
+            : el('p', { class: 'ctl-hint' }, el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
+              ' today' + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
+          why ? el('p', { class: 'ctl-hint ctl-ses-why', text: tidy(why), title: why }) : null),
         sw);
     };
     fill(box,
@@ -557,7 +559,7 @@
       el('div', { class: 'ctl-score' },
         el('h2', { class: 'ctl-ses-title', text: 'Today, all bots' }),
         el('p', { class: 'ctl-score-main' }, el('strong', { class: signClass(sum((t) => t.pnl)), text: gain(Number(sum((t) => t.pnl).toFixed(2))) })),
-        el('p', { text: plural(sum((t) => t.bets), 'bet') + ' · ' + count(sum((t) => t.won)) + ' won · ' + count(sum((t) => t.lost)) + ' lost' })),
+        el('p', { class: 'ctl-muted', text: count(sum((t) => t.won)) + ' won · ' + count(sum((t) => t.lost)) + ' lost' })),
       [...new Set(groups.map((g) => g.venue))].map((v) => {
         const list = groups.filter((g) => g.venue === v), acc = list.map((g) => g.status).find((s) => isNum(s.account_total)) || {};
         return el('div', { class: 'ctl-ses-venue' },
@@ -566,8 +568,7 @@
       }),
       el('div', { class: 'ctl-actions' },
         el('button', { class: 'btn btn-primary', type: 'button', 'data-key': 'all-on', text: 'Turn all on', disabled: !halted, onclick: startAll }),
-        el('button', { class: 'btn ctl-btn-red', type: 'button', 'data-key': 'all-off', text: 'Turn all off', disabled: !mayBet, onclick: stopAll })),
-      el('p', { class: 'ctl-muted ctl-stops-note', text: 'Off means no new bets. ' + OPEN_BETS }));
+        el('button', { class: 'btn ctl-btn-red', type: 'button', 'data-key': 'all-off', text: 'Turn all off', disabled: !mayBet, onclick: stopAll })));
     if (focusKey) { const b = box.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
   }
 
@@ -617,10 +618,10 @@
       ui.old,
       el('div', { class: 'ctl-state' }, ui.badge,
         halt && halt.since ? el('span', { class: 'ctl-muted', text: 'since ' + when(halt.since) }) : null),
-      reason ? el('p', { class: 'ctl-reason' + (halt && halt.kind === 'error' ? ' ctl-reason-error' : ''), text: reason }) : null,
+      reason ? el('p', { class: 'ctl-reason' + (halt && halt.kind === 'error' ? ' ctl-reason-error' : ''), text: tidy(reason), title: reason }) : null,
       st.note ? el('p', { class: st.state === 'offline' ? 'ctl-warn' : 'ctl-muted', text: st.note[0].toUpperCase() + st.note.slice(1) + (/[.!?]$/.test(st.note) ? '' : '.') }) : null,
       el('dl', { class: 'ctl-facts' },
-        fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) }), ui.age),
+        fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) })),
         fact('Open bets', el('strong', { class: 'ctl-big', text: count(st.open_bets) })),
         fact('Next decision', ui.countdown)),
       el('div', { class: 'ctl-scores' },
@@ -634,14 +635,14 @@
   const fact = (label, ...value) => el('div', {}, el('dt', { text: label }), el('dd', {}, value));
   function score(title, s, sub) {
     s = s || {};
-    return el('div', { class: 'ctl-score' },
+    // Akash 2026-12-20: "too much info and text on the web page, it should be cleaner and simpler interface". Each
+    // block: the sum, its % of the money staked, won and lost; since when it counts shows on hover.
+    return el('div', { class: 'ctl-score', title: sub || null },
       el('h3', { text: title }),
       el('p', { class: 'ctl-score-main' },
         el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), ' ',
-        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes) || 'ctl-muted', text: pct(s.pct_on_stakes) + ' on stakes' }) : null),
-      el('p', { text: plural(s.bets, 'bet') + ' · ' + count(s.won) + ' won · ' + count(s.lost) + ' lost' }),
-      s.unfilled ? el('p', { class: 'ctl-muted', text: plural(s.unfilled, 'order') + ' not filled' }) : null,
-      sub ? el('p', { class: 'ctl-muted ctl-small', text: sub }) : null);
+        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes) || 'ctl-muted', text: pct(s.pct_on_stakes) }) : null),
+      el('p', { class: 'ctl-muted', text: count(s.won) + ' won · ' + count(s.lost) + ' lost' }));
   }
 
   // Once a second: the countdown, and how old the numbers are.
@@ -681,7 +682,7 @@
     ui.saveBar = el('div', { class: 'ctl-save' }, ui.saveText, ui.discard, ui.save);
     const set = el('fieldset', { class: 'ctl-form', disabled: ro },
       el('legend', { class: 'visually-hidden', text: 'Settings' }),
-      strategiesSection(p), el('div', { class: 'ctl-cols' }, sessionSection(p), stopsSection(p), telegramSection(p)));
+      strategiesSection(p), el('div', { class: 'ctl-folds' }, sessionSection(p), stopsSection(p), telegramSection(p)));
     ui.form = set;
     fill(ui.settings,
       ro ? el('p', { class: 'ctl-readonly', text: 'These settings are read-only for now' + (d.editable_note ? ': ' + d.editable_note : '') + (/[.!?]$/.test(d.editable_note || '') ? '' : '.') }) : null,
@@ -795,9 +796,10 @@
       card.classList.toggle('is-off', !r.enabled);
       card.classList.toggle('is-real', r.mode === 'real');
       card.classList.toggle('is-paper', r.mode !== 'real');
-      note.hidden = r.mode !== 'paper' || !r.enabled;
+      tag.textContent = r.mode === 'real' ? 'Real' : 'Paper';
+      tag.className = 'ctl-mode-tag ' + (r.mode === 'real' ? 'is-real' : 'is-paper');
     };
-    const note = el('p', { class: 'ctl-hint ctl-paper-note', text: 'Paper assumes every bet fills. Real orders often don’t, so paper looks better than real money would.' });
+    const tag = el('span', {});
 
     const modes = el('div', { class: 'ctl-seg' }, [['real', 'Real money'], ['paper', 'Paper']].map(([v, text]) => el('label', { class: 'ctl-seg-' + v },
       el('input', { type: 'radio', name: 'ctl-mode-' + i, value: v, checked: r.mode === v, onchange: () => { r.mode = v; look(); changed(at + 'mode'); } }),
@@ -830,7 +832,7 @@
     const sumText = el('span', { class: 'ctl-more-text' });
     const summarize = () => {
       const t = timings.find((x) => x.value === r.timing);
-      sumText.textContent = [r.mode === 'real' ? 'Real money' : 'Paper', plural(r.shares, 'share'), t ? t.label : null,
+      sumText.textContent = [plural(r.shares, 'share'), t ? t.label.replace(/^(\d+) s before the close$/, '$1 s left') : null,
         (isNum(r.min_price) ? cents(r.min_price) + '–' : 'up to ') + cents(r.max_price),
         isNum(r.max_bets_per_session) ? 'max ' + plural(r.max_bets_per_session, 'bet') : null,
         r.coins.length ? r.coins.join(' ') : 'no ' + (known.coins_label || 'coins').toLowerCase()].filter(Boolean).join(' · ');
@@ -843,15 +845,14 @@
     summarize();
     fill(card,
       el('div', { class: 'ctl-row-head' },
-        el('div', { class: 'ctl-row-title' }, el('h3', { text: r.label }), twin ? buysWhen : null),
+        el('div', { class: 'ctl-row-title' }, el('h3', {}, r.label, ' ', tag), twin ? buysWhen : null),
         toggle(r.label + ' on', r.enabled, (on) => { r.enabled = on; look(); changed(at + 'enabled'); }, { hideLabel: true })),
-      known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       ui.rowStats[r.id],
       more);
     more.append(
+      known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       el('div', { class: 'ctl-details' },
         field(at + 'mode', 'Bets with', modes, { cls: 'ctl-wide' }),
-        note,
         field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; }), { hint: range(lim.shares) }),
         field(at + 'max_bets_per_session', 'Max bets per session', numberBox(at + 'max_bets_per_session', r.max_bets_per_session, lim.max_bets, (v) => { r.max_bets_per_session = v; }, { placeholder: 'No limit' })),
         field(at + 'timing', 'Buys', buys, { cls: 'ctl-half' }),
@@ -866,13 +867,24 @@
     for (const [id, box] of Object.entries(ui.rowStats || {})) {
       const s = list.find((x) => x.id === id);
       if (!s) { box.textContent = ''; continue; }
-      if (!s.bets && !s.unfilled) { box.textContent = 'No bets this session.'; continue; }
-      const parts = [plural(s.bets, 'bet'), count(s.won) + ' won', count(s.lost) + ' lost'];
-      if (s.open) parts.push(count(s.open) + ' open');
-      if (s.unfilled) parts.push(count(s.unfilled) + ' not filled');
-      fill(box, el('span', { class: 'ctl-muted', text: 'This session' + (s.mode === 'paper' ? ', paper' : '') + ': ' }), parts.join(' · ') + ' · ',
-        el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes), text: ' (' + pct(s.pct_on_stakes) + ')' }) : '');
+      if (!s.bets) { fill(box, el('span', { class: 'ctl-muted', text: 'No bets yet' })); continue; }
+      fill(box, el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }),
+        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes), text: ' ' + pct(s.pct_on_stakes) }) : '',
+        el('span', { class: 'ctl-muted', text: ' · ' + count(s.won) + ' won · ' + count(s.lost) + ' lost' + (s.open ? ' · ' + count(s.open) + ' open' : '') }));
     }
+  }
+
+  // A settings section shown as one line of what is set; it opens on a tap and stays open across refreshes.
+  function fold(p, key, title, content, summarize) {
+    const open = p.open || (p.open = new Set()), text = el('span', { class: 'ctl-more-text' });
+    const box = el('details', { class: 'ctl-section ctl-fold', open: open.has('fold:' + key) },
+      el('summary', {}, el('h2', { text: title }), text), content);
+    box.addEventListener('toggle', () => { if (box.open) open.add('fold:' + key); else open.delete('fold:' + key); });
+    const update = () => { text.textContent = summarize(); };
+    box.addEventListener('input', update);
+    box.addEventListener('change', update);
+    update();
+    return box;
   }
 
   // 3. Session
@@ -891,18 +903,18 @@
       look();
       changed('session.ends_at');
     });
-    const look = () => { endField.hidden = s.ends_at === null; none.hidden = s.ends_at !== null; };
+    const look = () => { endField.hidden = s.ends_at === null; };
     const endField = field('session.ends_at', 'Session end, your time', input);
-    const none = el('p', { class: 'ctl-hint', text: 'No end: it runs until you or a stop end it.' });
-    fill(wrap, ends, none, endField);
+    fill(wrap, ends, endField);
     look();
     const open = lim.max_open || {};
-    return el('section', { class: 'ctl-section' },
-      el('h2', { text: 'Session' }),
+    return fold(p, 'session', 'Session',
       el('div', { class: 'ctl-card ctl-details' },
-        field('session.max_bets', 'Max bets per session', numberBox('session.max_bets', s.max_bets, lim.max_bets, (v) => { s.max_bets = v; }, { placeholder: 'No limit' }), { hint: 'Empty: no limit' }),
-        field('session.max_open', 'Open bets at once', numberBox('session.max_open', s.max_open, open, (v) => { s.max_open = v; }, { placeholder: open.optional ? 'No limit' : '' }), { hint: open.optional ? 'Empty: no limit' : range(open) }),
-        el('div', { class: 'ctl-wide' }, wrap)));
+        field('session.max_bets', 'Max bets per session', numberBox('session.max_bets', s.max_bets, lim.max_bets, (v) => { s.max_bets = v; }, { placeholder: 'No limit' })),
+        field('session.max_open', 'Open bets at once', numberBox('session.max_open', s.max_open, open, (v) => { s.max_open = v; }, { placeholder: open.optional ? 'No limit' : '' }), { hint: open.optional ? null : range(open) }),
+        el('div', { class: 'ctl-wide' }, wrap)),
+      () => [isNum(s.max_bets) ? 'max ' + plural(s.max_bets, 'bet') : 'no bet limit', isNum(s.max_open) ? count(s.max_open) + ' open at once' : null,
+        s.ends_at ? 'ends ' + when(s.ends_at) : 'no end'].filter(Boolean).join(' · '));
   }
 
   // 4. Stop loss and take profit
@@ -912,19 +924,20 @@
       if (!box) return null;
       const num = numberBox(path + '.value', box.value, lim[key], (v) => { box.value = v; }, opts);
       const input = num.matches('input') ? num : num.querySelector('input');
-      const row = el('div', { class: 'ctl-stop' });
+      const row = el('div', { class: 'ctl-stop', title: text });      // what it counts: on hover
       const look = () => { row.classList.toggle('is-off', !box.on); input.disabled = !box.on; };
       const f = field(path + '.value', title + ', value', num);
       f.querySelector('.ctl-label').classList.add('visually-hidden');
       fill(row,
-        el('div', { class: 'ctl-stop-text' }, toggle(title, box.on, (on) => { box.on = on; look(); changed(path + '.value'); }), el('p', { class: 'ctl-hint', text })),
+        el('div', { class: 'ctl-stop-text' }, toggle(title, box.on, (on) => { box.on = on; look(); changed(path + '.value'); })),
         f);
       look();
       return row;
     };
     const perRow = daily.per === 'strategy';
-    return el('section', { class: 'ctl-section' },
-      el('h2', { text: 'Stop loss' }),
+    const set = [[s.pct_loss, '% loss', (v) => v + '%'], [s.losing_bets, 'losing bets', count], [s.amount_lost, 'amount lost', usd],
+      [s.daily_loss, perRow ? 'daily loss per strategy' : 'daily loss', usd], [s.account_floor, 'floor', usd], [p.draft.take_profit, 'take profit', usd]];
+    return fold(p, 'stops', 'Stop loss',
       el('div', { class: 'ctl-card ctl-stops' },
         line(s.pct_loss, 'stops.pct_loss', 'pct_loss', '% loss', 'of the account’s total when the session started', { unit: '%' }),
         line(s.losing_bets, 'stops.losing_bets', 'losing_bets', 'Losing bets', 'lost since the session started', {}),
@@ -932,29 +945,26 @@
         line(s.daily_loss, 'stops.daily_loss', 'daily_loss', perRow ? 'Daily loss per strategy' : 'Daily loss',
           (perRow ? 'each strategy on its own, ' : '') + 'per calendar day, New York time', { money: true }),
         line(s.account_floor, 'stops.account_floor', 'account_floor', 'Account floor', 'stops when the account’s total falls to this', { money: true }),
-        line(p.draft.take_profit, 'take_profit', 'take_profit', 'Take profit', 'stops when the session is up this much', { money: true }),
-        el('p', { class: 'ctl-muted ctl-stops-note', text: 'A stop acts between bets: bets already open run to their end.' }),
-        isNum(p.data.at_risk) ? el('p', { class: 'ctl-muted ctl-stops-note', text: 'With the settings in use now, up to ' + usd(p.data.at_risk) + ' can be in bets at the same moment.' }) : null));
+        line(p.draft.take_profit, 'take_profit', 'take_profit', 'Take profit', 'stops when the session is up this much', { money: true })),
+      () => set.filter(([b]) => b && b.on).map(([b, name, f]) => name + ' ' + f(b.value)).join(' · ') || 'none on');
   }
 
   // 5. Telegram: which messages to send. The API names them; nothing to switch means only its note.
   function telegramSection(p) {
     const t = p.data.telegram, on = p.draft.telegram || {};
     if (!t) return null;
-    return el('section', { class: 'ctl-section' },
-      el('h2', { text: 'Telegram' }),
-      el('div', { class: 'ctl-card ctl-stops' },
+    return fold(p, 'telegram', 'Telegram',
+      el('div', { class: 'ctl-card ctl-stops', title: t.note || null },
         (t.options || []).map((o) => {
-          const path = 'telegram.' + o.key, row = el('div', { class: 'ctl-stop ctl-note', 'data-field': path });
+          const path = 'telegram.' + o.key, row = el('div', { class: 'ctl-stop ctl-note', 'data-field': path, title: o.description || null });
           const look = () => row.classList.toggle('is-off', !on[o.key]);
           fill(row,
             toggle(o.label, on[o.key], (v) => { on[o.key] = v; look(); changed(path); }),
-            o.description ? el('p', { class: 'ctl-hint', text: o.description }) : null,
             el('p', { class: 'ctl-error', hidden: true }));
           look();
           return row;
-        }),
-        t.note ? el('p', { class: 'ctl-muted ctl-stops-note', text: t.note }) : null));
+        })),
+      () => (t.options || []).filter((o) => on[o.key]).map((o) => o.label).join(', ') || 'all off');
   }
 
   // ── Saving ──────────────────────────────────────────────────────
@@ -1055,11 +1065,10 @@
       shared ? el('p', { class: 'ctl-warn', text: 'Every Polymarket bot is stopped, and with them your stops. Resume them on a Polymarket bots tab (or Turn all on) and your stops watch again.' }) : null,
       st.note ? el('p', { class: st.state === 'offline' ? 'ctl-warn' : 'ctl-muted', text: st.note[0].toUpperCase() + st.note.slice(1) + (/[.!?]$/.test(st.note) ? '' : '.') }) : null,
       el('dl', { class: 'ctl-facts' },
-        fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) }), ui.age),
+        fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) })),
         fact('Your open bets', el('strong', { class: 'ctl-big', text: count(st.open_bets) })),
         fact('With a stop', el('strong', { class: 'ctl-big', text: count(armed) }))),
-      el('p', { class: 'ctl-muted ctl-small', text: 'A stop sells the whole bet at once at the best prices buyers offer, once its side sells for the stop or less, getting at least ' +
-        cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under the stop a contract. If no buyer pays that much (a crash), it tries again every 2 s while it stays under. Each stop sells once. Not in the last 2 s of a market.' }),
+      el('p', { class: 'ctl-muted ctl-small', text: 'A stop sells the whole bet at the best bids, at least ' + cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under it.' }),
       el('div', { class: 'ctl-actions' },
         st.state === 'halted' ? (shared ? null : btn('resume', 'Switch stops on', 'btn-primary', () => resumeGroup(current)))
           : btn('stop', 'Switch stops off', 'ctl-btn-red', () => stopGroup(current))));
@@ -1072,23 +1081,21 @@
   function leftText(iso) {
     if (!iso) return null;
     const s = Math.round((Date.parse(iso) - Date.now()) / 1000);
-    if (s <= 0) return 'ended, settling';
-    return 'ends in ' + (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+    if (s <= 0) return 'ended';
+    return (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) + ' left';
   }
   function stopText(r, d) {
     const x = r.stop;
-    if (!x) return 'No stop: it runs until you sell it or it settles.';
-    const n = isNum(x.sold) ? count(x.sold) : '';
+    if (!x) return '';
+    const n = isNum(x.sold) ? count(x.sold) : '', at = 'Stop at ' + cents(x.stop_px);
     switch (x.state) {
-      case 'watching':
-        return 'Stop ' + cents(x.stop_px) + ': once it sells for ' + cents(x.stop_px) + ' or less, all ' + count(r.contracts) + ' are sold at the best bids, at least ' + cents(x.floor_px) + ' each.' +
-          (x.tries ? ' Tried ' + plural(x.tries, 'time') + ': no buyer at ' + cents(x.floor_px) + ' or more yet; trying again while it stays under.' : '');
-      case 'partly sold': return 'Stop ' + cents(x.stop_px) + ': ' + n + ' sold at ' + cents(x.px) + '; trying again for the rest while it stays at ' + cents(x.stop_px) + ' or less.';
-      case 'sold': return 'Sold at your stop: ' + n + ' at ' + cents(x.px) + '. Set a new stop for what is left.';
-      case 'gone': return 'Stop ' + cents(x.stop_px) + ': no longer held.';
-      case 'ended': return 'Stop ' + cents(x.stop_px) + ': too late to sell, it settles as it is.';
-      case 'off': return 'Stop ' + cents(x.stop_px) + ', not watching now: ' + (d.blocked || 'switched off') + '.';
-      default: return 'Stop ' + cents(x.stop_px) + ': ' + x.state + '.';
+      case 'watching': return at + (x.tries ? ' · no buyer yet, trying again' : '');
+      case 'partly sold': return at + ' · ' + n + ' sold at ' + cents(x.px) + ', trying again for the rest';
+      case 'sold': return 'Sold ' + n + ' at ' + cents(x.px) + ' at your stop';
+      case 'gone': return at + ' · no longer held';
+      case 'ended': return at + ' · too late to sell';
+      case 'off': return at + ' · paused: ' + (d.blocked || 'switched off');
+      default: return at + ' · ' + x.state;
     }
   }
   async function setStop(row, key, value) {
@@ -1134,7 +1141,7 @@
     const p = panels[current], d = p.data;
     if (!ui.manual || !d) return;
     const rows = openBets(d);
-    ui.mhead.textContent = d.read_at ? 'Read from the exchange ' + ago(Date.now() - Date.parse(d.read_at)) + '. A bet you make shows here within a few seconds.' : '';
+    ui.mhead.textContent = d.read_at ? 'Updated ' + ago(Date.now() - Date.parse(d.read_at)) : '';
     ui.mempty.textContent = rows.length ? '' : 'No bets of yours are open now.';
     ui.mempty.hidden = !!rows.length;
     const keys = rows.map((r) => r.key);
@@ -1145,11 +1152,12 @@
       row.pnl.textContent = isNum(r.pnl_now) ? gain(r.pnl_now) + ' now' : DASH;
       row.pnl.className = signClass(r.pnl_now);
       fill(row.sub,
-        el('span', { text: count(r.contracts) + ' at ' + cents(r.avg_px) + (isNum(r.cost) ? ' (' + usd(r.cost) + ')' : '') }),
-        el('span', { text: 'sells for ' + cents(r.bid) + ' now' }),
+        el('span', { text: count(r.contracts) + ' at ' + cents(r.avg_px) }),
+        el('span', { text: 'now ' + cents(r.bid) }),
         r.end ? el('span', { text: leftText(r.end) }) : null,
         r.title && r.title !== r.label && !r.coin ? el('span', { text: r.title }) : null);
       row.state.textContent = stopText(r, d);
+      row.state.hidden = !row.state.textContent;
       row.li.classList.toggle('has-stop', !!(r.stop && ['watching', 'partly sold'].includes(r.stop.state)));
       row.remove.hidden = !r.stop_set;
       row.set.textContent = r.stop_set ? 'Change stop' : 'Set stop';
@@ -1183,7 +1191,8 @@
   function renderBets() {
     const p = panels[current], mine = isManual(current);
     const words = mine ? { filled: 'Sold', unfilled: 'No buyer' } : {};
-    longList(ui.bets, mine ? 'Sales at your stops' : 'Recent bets', p.bets, 10, p.betsError, mine ? 'No sales at a stop yet.' : 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
+    const bought = p.bets && (mine ? p.bets : p.bets.filter((b) => b.status === 'filled' || b.status === 'partial'));
+    longList(ui.bets, mine ? 'Sales at your stops' : 'Recent bets', bought, 8, p.betsError, mine ? 'No sales at a stop yet.' : 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
       el('div', { class: 'ctl-li-main' },
         el('span', {}, el('strong', { text: [b.coin, b.side].filter(Boolean).join(' ') || DASH }),
           ' ' + (b.shares ? count(b.shares) + ' at ' : 'at ') + cents(b.price)),
@@ -1193,13 +1202,13 @@
       el('div', { class: 'ctl-li-sub' },
         el('span', { text: when(b.time) }), b.strategy_label ? el('span', { text: b.strategy_label }) : null,
         b.mode === 'paper' ? el('span', { class: 'ctl-tag-paper', text: 'Paper' }) : null,
-        b.note ? el('span', { text: b.note }) : null)));
+        mine && b.note ? el('span', { text: b.note }) : null)));
   }
   function renderAudit() {
     const p = panels[current];
-    longList(ui.audit, 'Changes', p.audit, 6, p.auditError, 'No changes yet.', (c) => el('li', {},
+    longList(ui.audit, 'Changes', p.audit, 5, p.auditError, 'No changes yet.', (c) => el('li', { title: c.user || null },
       el('p', { text: c.what ? localTimes(c.what) : DASH }),
-      el('div', { class: 'ctl-li-sub' }, el('span', { text: when(c.time) }), c.user ? el('span', { text: c.user }) : null)));
+      el('div', { class: 'ctl-li-sub' }, el('span', { text: when(c.time) }))));
   }
 
   start();
