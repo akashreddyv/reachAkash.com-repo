@@ -12,6 +12,7 @@
 
   const API = 'https://bots-api.reachakash.com';
   const REFRESH_MS = 10000;
+  const MANUAL_REFRESH_MS = 3000;  // My bets: a new bet of his shows within seconds
   const STALE_MS = 30000;        // numbers older than this are marked as old
   const COMMAND_MS = 90000;      // stop, resume and save wait for the bots to confirm
   const TAB_KEY = 'bots-control-tab';
@@ -323,7 +324,8 @@
   async function stopAll() {
     const a = await ask({
       title: 'Stop everything?', danger: true, ok: 'Stop all', busy: 'Stopping…',
-      body: ['No new real-money bets on any tab until you resume them.', OPEN_BETS],
+      body: ['No new real-money bets on any tab until you resume them.', OPEN_BETS,
+        groups.some(isManual) ? 'The stops on your own bets sell nothing either.' : null],
       run: () => { epoch++; return call('/api/v1/stop-all', { method: 'POST', timeout: COMMAND_MS }); }
     });
     if (!a.ok || wasSignedOut(a, 'NOTHING was stopped')) return;
@@ -364,7 +366,14 @@
 
   // The open tab has fresher numbers than the list of all bots.
   const known = (g) => (g === current && panels[g] && panels[g].data) || groups.find((x) => x.group === g) || {};
+  const isManual = (g) => (typeof g === 'string' ? known(g) : g).kind === 'manual';
   function stopGroup(g) {
+    if (isManual(g)) {
+      return command(g, 'stop', {
+        title: 'Switch off the stops on your bets?', ok: 'Switch off', danger: true, busy: 'Switching off…',
+        body: ['No bet of yours is sold at its stop until you switch them back on. Your bets and the stops you set stay as they are.']
+      });
+    }
     const others = (known(g).stops_with || [g]).filter((x) => x !== g);
     command(g, 'stop', {
       title: 'Stop ' + groupName(g) + '?', ok: 'Stop', danger: true, busy: 'Stopping…',
@@ -372,6 +381,12 @@
     });
   }
   function resumeGroup(g) {
+    if (isManual(g)) {
+      return command(g, 'resume', {
+        title: 'Switch the stops back on?', ok: 'Switch on', busy: 'Switching on…', focus: 'cancel',
+        body: ['Each stop you set sells that bet again once it sells for the stop or less.']
+      });
+    }
     const halt = (known(g).status || {}).halt || {};
     const others = (halt.applies_to || [g]).filter((x) => x !== g);
     const fresh = halt.kind === 'session_stop';
@@ -399,7 +414,7 @@
       title: 'Turn everything on?', ok: 'Turn all on', busy: 'Starting…', focus: 'cancel',
       body: [
         'These go back to betting real money:',
-        el('ul', { class: 'ctl-changes' }, off.map((g) => el('li', { text: groupName(g.group) + (g.status.halt && g.status.halt.reason ? ' (stopped: ' + g.status.halt.reason + ')' : '') }))),
+        el('ul', { class: 'ctl-changes' }, off.map((g) => el('li', { text: groupName(g.group) + (isManual(g) ? ': your stops sell again' : '') + (g.status.halt && g.status.halt.reason ? ' (stopped: ' + g.status.halt.reason + ')' : '') }))),
         off.some((g) => g.status.halt && g.status.halt.kind === 'error') ? alsoLine('One of them stopped on an error. Check the exchange’s app first: are the open bets and the balance what you expect?') : null,
         off.some((g) => g.status.halt && g.status.halt.kind === 'session_stop') ? 'Where a session’s limit was reached, a new session starts: its counters go back to zero.' : null
       ],
@@ -468,7 +483,8 @@
   }
   function schedule() {
     clearTimeout(pollTimer);
-    if (me && !document.hidden) pollTimer = setTimeout(() => refresh(false), REFRESH_MS);
+    const fast = current && current !== GENERAL && isManual(current);
+    if (me && !document.hidden) pollTimer = setTimeout(() => refresh(false), fast ? MANUAL_REFRESH_MS : REFRESH_MS);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); else clearTimeout(pollTimer); });
   window.addEventListener('beforeunload', (e) => {
@@ -479,6 +495,7 @@
   function resetDraft(p) { p.draft = JSON.parse(p.base); p.behind = false; }
 
   function applyGroup(g, d) {
+    if (d.kind === 'manual') return applyManual(g, d);
     const p = panels[g], sent = JSON.stringify(d.settings), first = !p.data;
     const meta = JSON.stringify([d.limits, d.catalog, d.editable, d.editable_note]);
     p.data = d;
@@ -516,7 +533,7 @@
     const row = (g) => {
       const st = g.status, halt = st.halt, t = st.today || {}, on = st.state === 'running' || (st.state === 'offline' && !halt);
       const s = old ? { word: 'Last seen: ' + stateOf(st.state).word, cls: 'offline' } : stateOf(st.state);
-      const sw = toggle('Bets of ' + groupName(g.group), on, () => {
+      const sw = toggle((isManual(g) ? 'Stops on ' : 'Bets of ') + groupName(g.group), on, () => {
         sw.querySelector('input').checked = on;             // it shows what is true; the dialog does the asking
         if (on) stopGroup(g.group); else resumeGroup(g.group);
       }, { hideLabel: true });
@@ -528,8 +545,9 @@
         el('div', { class: 'ctl-ses-text' },
           el('button', { class: 'ctl-ses-name', type: 'button', 'data-key': 'open ' + g.group, 'aria-label': 'Open ' + groupName(g.group), text: g.title, onclick: () => switchTo(g.group) }),
           el('span', { class: 'ctl-tab-state ctl-is-' + s.cls, text: s.word }),
-          el('p', { class: 'ctl-hint' }, 'Today ', el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
-            ' · ' + plural(t.bets, 'bet') + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
+          st.summary != null ? el('p', { class: 'ctl-hint', text: st.summary })
+            : el('p', { class: 'ctl-hint' }, 'Today ', el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
+              ' · ' + plural(t.bets, 'bet') + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
           why ? el('p', { class: 'ctl-hint ctl-ses-why', text: why[0].toUpperCase() + why.slice(1) + (st.state === 'off' ? '. Open its tab to change that.' : '') }) : null),
         sw);
     };
@@ -555,6 +573,8 @@
   // ── Panel ───────────────────────────────────────────────────────
   function buildPanel() {
     const p = panels[current] || (panels[current] = {});
+    if (isManual(current)) return buildManual(p);
+    ui.manual = null;
     ui.status = el('section', { class: 'ctl-card ctl-status', 'aria-label': 'Status' });
     ui.settings = el('div', { class: 'ctl-settings' });
     ui.bets = el('section', { class: 'ctl-section' });
@@ -572,6 +592,7 @@
 
   // 1. Status
   function renderStatus() {
+    if (isManual(current)) return renderManualStatus();
     const p = panels[current], d = p.data, st = d.status || {}, s = stateOf(st.state), halt = st.halt;
     const focusKey = ui.status.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const reason = (halt && halt.reason) || st.halt_reason;
@@ -641,7 +662,7 @@
     // A green "Running" that may no longer be true must not look like one.
     const s = stateOf(st.state);
     ui.badge.className = 'ctl-badge ctl-is-' + (old ? 'offline' : s.cls);
-    const word = (old ? 'Last seen: ' : '') + s.word;
+    const word = (old ? 'Last seen: ' : '') + (st.state === 'running' && isManual(current) ? 'Watching' : s.word);
     if (ui.badge.textContent !== word) ui.badge.textContent = word;
   }
   setInterval(tick, 1000);
@@ -960,6 +981,161 @@
       : (shown ? 'Not saved. ' : '') + e.message);
   }
 
+  // ── My bets: his own bets, a stop on each ──────────────────────
+  // The 5-minute bot reads his bets every few seconds; a stop set here sells that bet once its side sells for the stop
+  // or less. The rows are kept and updated in place, so a stop being typed is never wiped by the next refresh.
+  function buildManual(p) {
+    ui.form = ui.saveBar = ui.settings = null;
+    ui.status = el('section', { class: 'ctl-card ctl-status', 'aria-label': 'Status' });
+    ui.manual = el('section', { class: 'ctl-section', 'aria-label': 'Your open bets' });
+    ui.mlist = el('ul', { class: 'ctl-list ctl-mb-list' });
+    ui.mhead = el('p', { class: 'ctl-muted ctl-small' });
+    ui.mempty = el('p', { class: 'ctl-muted' });
+    ui.mrows = new Map();
+    ui.mkeys = '';
+    fill(ui.manual, el('h2', { text: 'Your open bets' }), ui.mhead, ui.mempty, ui.mlist);
+    ui.bets = el('section', { class: 'ctl-section' });
+    ui.audit = el('section', { class: 'ctl-section' });
+    fill(ui.panel, ui.status, ui.manual, ui.bets, ui.audit);
+    if (!p.data) {
+      fill(ui.status, el('p', { class: 'ctl-muted', text: 'Loading…' }));
+      return;
+    }
+    renderManualStatus();
+    renderManual();
+    renderBets();
+    renderAudit();
+  }
+  function applyManual(g, d) {
+    const p = panels[g], first = !p.data;
+    p.data = d;
+    p.loadedAt = Date.now();
+    if (g !== current) return;
+    if (first || !ui.manual) buildManual(p);
+    else { renderManualStatus(); renderManual(); }
+  }
+  function renderManualStatus() {
+    const p = panels[current], d = p.data, st = d.status || {}, s = stateOf(st.state), halt = st.halt;
+    const focusKey = ui.status.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const shared = !!(halt && (halt.applies_to || []).length > 1);
+    ui.age = el('span', {});
+    ui.countdown = el('strong', {});             // tick() writes it; My bets has no next decision
+    ui.old = el('p', { class: 'ctl-old', role: 'status', hidden: true });
+    ui.badge = el('span', { class: 'ctl-badge ctl-is-' + s.cls, text: s.word === 'Running' ? 'Watching' : s.word });
+    const btn = (key, text, cls, onclick) => el('button', { class: 'btn ' + cls, type: 'button', 'data-key': key, text, onclick });
+    const armed = (d.positions || []).filter((r) => r.stop && ['watching', 'partly sold', 'off'].includes(r.stop.state)).length;
+    fill(ui.status,
+      el('h2', { class: 'visually-hidden', text: 'Status of the stops on your bets' }),
+      ui.old,
+      el('div', { class: 'ctl-state' }, ui.badge, halt && halt.since ? el('span', { class: 'ctl-muted', text: 'since ' + when(halt.since) }) : null),
+      halt && halt.reason ? el('p', { class: 'ctl-reason' + (halt.kind === 'error' ? ' ctl-reason-error' : ''), text: halt.reason[0].toUpperCase() + halt.reason.slice(1) }) : null,
+      shared ? el('p', { class: 'ctl-warn', text: 'Every Polymarket bot is stopped, and with them your stops. Resume them on a Polymarket bots tab (or Turn all on) and your stops watch again.' }) : null,
+      st.note ? el('p', { class: st.state === 'offline' ? 'ctl-warn' : 'ctl-muted', text: st.note[0].toUpperCase() + st.note.slice(1) + (/[.!?]$/.test(st.note) ? '' : '.') }) : null,
+      el('dl', { class: 'ctl-facts' },
+        fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) }), ui.age),
+        fact('Your open bets', el('strong', { class: 'ctl-big', text: count(st.open_bets) })),
+        fact('With a stop', el('strong', { class: 'ctl-big', text: count(armed) }))),
+      el('p', { class: 'ctl-muted ctl-small', text: 'A stop sells the whole bet at once at the best prices buyers offer, once its side sells for the stop or less, getting at least ' +
+        cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under the stop a contract. If no buyer pays that much (a crash), it tries again every 2 s while it stays under. Each stop sells once. Not in the last 2 s of a market.' }),
+      el('div', { class: 'ctl-actions' },
+        st.state === 'halted' ? (shared ? null : btn('resume', 'Switch stops on', 'btn-primary', () => resumeGroup(current)))
+          : btn('stop', 'Switch stops off', 'ctl-btn-red', () => stopGroup(current))));
+    if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus(); }
+    tick();
+  }
+  function leftText(iso) {
+    if (!iso) return null;
+    const s = Math.round((Date.parse(iso) - Date.now()) / 1000);
+    if (s <= 0) return 'ended, settling';
+    return 'ends in ' + (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+  }
+  function stopText(r, d) {
+    const x = r.stop;
+    if (!x) return 'No stop: it runs until you sell it or it settles.';
+    const n = isNum(x.sold) ? count(x.sold) : '';
+    switch (x.state) {
+      case 'watching':
+        return 'Stop ' + cents(x.stop_px) + ': once it sells for ' + cents(x.stop_px) + ' or less, all ' + count(r.contracts) + ' are sold at the best bids, at least ' + cents(x.floor_px) + ' each.' +
+          (x.tries ? ' Tried ' + plural(x.tries, 'time') + ': no buyer at ' + cents(x.floor_px) + ' or more yet; trying again while it stays under.' : '');
+      case 'partly sold': return 'Stop ' + cents(x.stop_px) + ': ' + n + ' sold at ' + cents(x.px) + '; trying again for the rest while it stays at ' + cents(x.stop_px) + ' or less.';
+      case 'sold': return 'Sold at your stop: ' + n + ' at ' + cents(x.px) + '. Set a new stop for what is left.';
+      case 'gone': return 'Stop ' + cents(x.stop_px) + ': no longer held.';
+      case 'ended': return 'Stop ' + cents(x.stop_px) + ': too late to sell, it settles as it is.';
+      case 'off': return 'Stop ' + cents(x.stop_px) + ', not watching now: ' + (d.blocked || 'switched off') + '.';
+      default: return 'Stop ' + cents(x.stop_px) + ': ' + x.state + '.';
+    }
+  }
+  async function setStop(row, key, value) {
+    const input = row.input, cents_ = value === null ? null : Number(String(value).trim());
+    if (value !== null && !(Number.isInteger(cents_) && cents_ >= 1 && cents_ <= 99)) {
+      notice('error', 'A stop is a whole number of cents, 1 to 99.');
+      input.focus();
+      return;
+    }
+    row.busy = true;
+    row.set.disabled = row.remove.disabled = true;
+    try {
+      const r = await call('/api/v1/manual/stop', { method: 'POST', body: { key, stop_cents: cents_ }, timeout: COMMAND_MS });
+      notice('ok', r.message ? r.message[0].toUpperCase() + r.message.slice(1) + '.' : 'Done.');
+      input.value = '';
+    } catch (e) {
+      if (e.status !== 401) notice('error', (e.status ? e.message : NO_ANSWER) + (e.status ? ' Nothing was changed.' : ''));
+    } finally {
+      row.busy = false;
+      row.set.disabled = row.remove.disabled = false;
+    }
+    if (me) afterCommand();
+  }
+  function manualRow(key) {
+    const row = {};
+    row.title = el('strong', {});
+    row.pnl = el('strong', {});
+    row.sub = el('div', { class: 'ctl-li-sub' });
+    row.input = el('input', { type: 'number', min: '1', max: '99', step: '1', inputmode: 'numeric', placeholder: 'e.g. 40',
+      'aria-label': 'Stop, in cents', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setStop(row, key, row.input.value); } } });
+    row.input.addEventListener('wheel', () => row.input.blur(), { passive: true });
+    row.set = el('button', { class: 'btn btn-primary', type: 'button', text: 'Set stop', onclick: () => setStop(row, key, row.input.value) });
+    row.remove = el('button', { class: 'ctl-link', type: 'button', text: 'Remove stop', onclick: () => setStop(row, key, null) });
+    row.state = el('p', { class: 'ctl-hint' });
+    row.li = el('li', { class: 'ctl-mb' },
+      el('div', { class: 'ctl-li-main' }, row.title, el('span', { class: 'ctl-li-end' }, row.pnl)),
+      row.sub,
+      el('div', { class: 'ctl-mb-stop' }, el('span', { class: 'ctl-unit ctl-mb-box' }, row.input, el('span', { 'aria-hidden': 'true', text: '¢' })), row.set, row.remove),
+      row.state);
+    return row;
+  }
+  function renderManual() {
+    const p = panels[current], d = p.data;
+    if (!ui.manual || !d) return;
+    const rows = d.positions || [];
+    ui.mhead.textContent = d.read_at ? 'Read from the exchange ' + ago(Date.now() - Date.parse(d.read_at)) + '. A bet you make shows here within a few seconds.' : '';
+    ui.mempty.textContent = rows.length ? '' : 'No bets of yours are open now.';
+    ui.mempty.hidden = !!rows.length;
+    const keys = rows.map((r) => r.key);
+    for (const r of rows) {
+      const row = ui.mrows.get(r.key) || manualRow(r.key);
+      ui.mrows.set(r.key, row);
+      row.title.textContent = r.label || r.key;
+      row.pnl.textContent = isNum(r.pnl_now) ? gain(r.pnl_now) + ' now' : DASH;
+      row.pnl.className = signClass(r.pnl_now);
+      fill(row.sub,
+        el('span', { text: count(r.contracts) + ' at ' + cents(r.avg_px) + (isNum(r.cost) ? ' (' + usd(r.cost) + ')' : '') }),
+        el('span', { text: 'sells for ' + cents(r.bid) + ' now' }),
+        r.end ? el('span', { text: leftText(r.end) }) : null,
+        r.title && r.title !== r.label && !r.coin ? el('span', { text: r.title }) : null);
+      row.state.textContent = stopText(r, d);
+      row.li.classList.toggle('has-stop', !!(r.stop && ['watching', 'partly sold'].includes(r.stop.state)));
+      row.remove.hidden = !r.stop_set;
+      row.set.textContent = r.stop_set ? 'Change stop' : 'Set stop';
+    }
+    for (const k of [...ui.mrows.keys()]) if (!keys.includes(k)) ui.mrows.delete(k);
+    const joined = keys.join('\n');
+    if (joined !== ui.mkeys) {                   // only when bets came or went: moving rows would lose the typing focus
+      ui.mkeys = joined;
+      fill(ui.mlist, keys.map((k) => ui.mrows.get(k).li));
+    }
+  }
+
   // ── 6. Recent bets, 7. Changes ──────────────────────────────────
   // A list that starts short, with a button for the rest.
   function longList(box, title, items, short, error, empty, draw) {
@@ -979,13 +1155,14 @@
   const STATUS_WORDS = { unfilled: 'Not filled', skipped: 'Skipped', filled: 'Filled', partial: 'Partly filled' };
   const RESULT_WORDS = { won: 'Won', lost: 'Lost', open: 'Open' };
   function renderBets() {
-    const p = panels[current];
-    longList(ui.bets, 'Recent bets', p.bets, 10, p.betsError, 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
+    const p = panels[current], mine = isManual(current);
+    const words = mine ? { filled: 'Sold', unfilled: 'No buyer' } : {};
+    longList(ui.bets, mine ? 'Sales at your stops' : 'Recent bets', p.bets, 10, p.betsError, mine ? 'No sales at a stop yet.' : 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
       el('div', { class: 'ctl-li-main' },
         el('span', {}, el('strong', { text: [b.coin, b.side].filter(Boolean).join(' ') || DASH }),
           ' ' + (b.shares ? count(b.shares) + ' at ' : 'at ') + cents(b.price)),
         el('span', { class: 'ctl-li-end' },
-          RESULT_WORDS[b.result] || STATUS_WORDS[b.status] || String(b.status || DASH),
+          words[b.status] || RESULT_WORDS[b.result] || STATUS_WORDS[b.status] || String(b.status || DASH),
           isNum(b.pnl) ? el('strong', { class: signClass(b.pnl), text: ' ' + gain(b.pnl) }) : null)),
       el('div', { class: 'ctl-li-sub' },
         el('span', { text: when(b.time) }), b.strategy_label ? el('span', { text: b.strategy_label }) : null,

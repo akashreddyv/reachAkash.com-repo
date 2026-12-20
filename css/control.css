@@ -205,6 +205,10 @@
 .ctl-li-end { text-align: right; flex-shrink: 0; }
 .ctl-li-sub { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .ctl-list li.is-paper .ctl-li-main { color: var(--muted); }
+/* My bets: a stop box under each of his bets */
+.ctl-mb.has-stop { border-left: 3px solid var(--accent); padding-left: 12px; }
+.ctl-mb-stop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.ctl-mb-box { flex: 0 0 auto; width: 8.5em; }
 .ctl-tag-paper { padding: 0 8px; border: 1px dashed var(--muted); border-radius: 999px; }
 .ctl-section > .ctl-link { margin-top: 8px; min-height: 44px; }
 
