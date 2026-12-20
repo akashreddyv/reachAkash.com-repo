@@ -1172,20 +1172,30 @@
 
   // ── 6. Recent bets, 7. Changes ──────────────────────────────────
   // A list that starts short, with a button for the rest.
-  function longList(box, title, items, short, error, empty, draw) {
+  // `folded`: closed until clicked, its title line saying what is inside (Akash 2026-12-20: "remove the sales at your
+  // stop and changes, make it a click to open, its tmi on the front page"); it stays open across refreshes.
+  function longList(box, title, items, short, error, empty, draw, folded) {
     const all = box.dataset.all === '1';
-    const hadFocus = box.contains(document.activeElement);
+    const was = box.contains(document.activeElement) ? document.activeElement : null;
     const more = items && items.length > short ? el('button', {
       class: 'ctl-link', type: 'button', text: all ? 'Show fewer' : 'Show all ' + items.length,
-      onclick: () => { box.dataset.all = all ? '' : '1'; longList(box, title, items, short, error, empty, draw); }
+      onclick: () => { box.dataset.all = all ? '' : '1'; longList(box, title, items, short, error, empty, draw, folded); }
     }) : null;
-    fill(box, el('h2', { text: title }),
-      !items ? el('p', { class: 'ctl-muted', text: error || 'Loading…' })
-        : !items.length ? el('p', { class: 'ctl-muted', text: empty })
-          : el('ul', { class: 'ctl-list' }, (all ? items : items.slice(0, short)).map(draw)),
-      more);
-    if (hadFocus && more) more.focus({ preventScroll: true });
+    const body = [!items ? el('p', { class: 'ctl-muted', text: error || 'Loading…' })
+      : !items.length ? el('p', { class: 'ctl-muted', text: empty })
+        : el('ul', { class: 'ctl-list' }, (all ? items : items.slice(0, short)).map(draw)), more];
+    if (!folded) {
+      fill(box, el('h2', { text: title }), body);
+      if (was && more) more.focus({ preventScroll: true });
+      return;
+    }
+    const head = el('summary', {}, el('h2', { text: title }), el('span', { class: 'ctl-more-text', text: items ? folded(items) : '' }));
+    const fold = el('details', { class: 'ctl-fold', open: box.dataset.open === '1' }, head, el('div', { class: 'ctl-fold-body' }, body));
+    fold.addEventListener('toggle', () => { box.dataset.open = fold.open ? '1' : ''; });
+    fill(box, fold);
+    if (was) (was.matches('summary') || !more ? head : more).focus({ preventScroll: true });
   }
+  const latest = (items) => items.length ? 'latest ' + when(items[0].time) : 'none yet';
   const STATUS_WORDS = { unfilled: 'Not filled', skipped: 'Skipped', filled: 'Filled', partial: 'Partly filled' };
   const RESULT_WORDS = { won: 'Won', lost: 'Lost', open: 'Open' };
   function renderBets() {
@@ -1202,13 +1212,13 @@
       el('div', { class: 'ctl-li-sub' },
         el('span', { text: when(b.time) }), b.strategy_label ? el('span', { text: b.strategy_label }) : null,
         b.mode === 'paper' ? el('span', { class: 'ctl-tag-paper', text: 'Paper' }) : null,
-        mine && b.note ? el('span', { text: b.note }) : null)));
+        mine && b.note ? el('span', { text: b.note }) : null)), mine ? latest : null);
   }
   function renderAudit() {
     const p = panels[current];
     longList(ui.audit, 'Changes', p.audit, 5, p.auditError, 'No changes yet.', (c) => el('li', { title: c.user || null },
       el('p', { text: c.what ? localTimes(c.what) : DASH }),
-      el('div', { class: 'ctl-li-sub' }, el('span', { text: when(c.time) }))));
+      el('div', { class: 'ctl-li-sub' }, el('span', { text: when(c.time) }))), latest);
   }
 
   start();
