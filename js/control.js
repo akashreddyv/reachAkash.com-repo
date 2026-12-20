@@ -636,7 +636,7 @@
       el('h3', { text: title }),
       el('p', { class: 'ctl-score-main' },
         el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), ' ',
-        isNum(s.pct_on_stakes) ? el('span', { class: 'ctl-muted', text: pct(s.pct_on_stakes) + ' on stakes' }) : null),
+        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes) || 'ctl-muted', text: pct(s.pct_on_stakes) + ' on stakes' }) : null),
       el('p', { text: plural(s.bets, 'bet') + ' · ' + count(s.won) + ' won · ' + count(s.lost) + ' lost' }),
       s.unfilled ? el('p', { class: 'ctl-muted', text: plural(s.unfilled, 'order') + ' not filled' }) : null,
       sub ? el('p', { class: 'ctl-muted ctl-small', text: sub }) : null);
@@ -849,7 +849,7 @@
       if (s.open) parts.push(count(s.open) + ' open');
       if (s.unfilled) parts.push(count(s.unfilled) + ' not filled');
       fill(box, el('span', { class: 'ctl-muted', text: 'This session' + (s.mode === 'paper' ? ', paper' : '') + ': ' }), parts.join(' · ') + ' · ',
-        el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), isNum(s.pct_on_stakes) ? ' (' + pct(s.pct_on_stakes) + ')' : '');
+        el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes), text: ' (' + pct(s.pct_on_stakes) + ')' }) : '');
     }
   }
 

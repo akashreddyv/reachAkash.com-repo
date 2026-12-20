@@ -1,5 +1,8 @@
 /* css/control.css: the bots' control panel (/bots/control, js/control.js). Made for a phone first; wider screens get
-   more columns. Uses the site's theme variables (css/styles.css), so the dark and light themes both work. */
+   more columns. Uses the site's theme variables (css/styles.css), so the dark and light themes both work.
+   Colour (Akash 2026-12-19: "if its negative balance then red, positive green, buttons just contrast"): red is only ever
+   a loss and green a gain (.ctl-neg / .ctl-pos); buttons, Stopped and alarms use the theme's plain contrast; problems
+   that need a look are orange. */
 .page-bots-control {
   --ctl-green: #2fbf71;
   --ctl-orange: #f2a33a;
@@ -32,7 +35,7 @@
 .ctl-pos { color: var(--ctl-green); }
 .ctl-neg { color: var(--ctl-red); }
 .ctl-is-running { color: var(--ctl-green); }
-.ctl-is-halted { color: var(--ctl-red); }
+.ctl-is-halted { color: var(--white); }
 .ctl-is-offline { color: var(--ctl-orange); }
 .ctl-is-off { color: var(--muted); }
 
@@ -42,19 +45,19 @@
 .ctl-who { display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; min-width: 0; font-size: 14px; }
 .ctl-user { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .ctl-link { min-height: 36px; padding: 0; border: none; background: none; color: var(--accent); font: 500 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-/* Black on the brand red: 5.3:1 */
-.ctl-stopall, .ctl .ctl-btn-red { background: #FF0000; color: #000000; font-weight: 700; }
+/* Stop buttons: the theme's plain contrast (21:1), not red; the words say what they do */
+.ctl-stopall, .ctl .ctl-btn-red { background: var(--btn-bg); color: var(--on-accent); font-weight: 700; }
 .ctl-stopall { flex-shrink: 0; min-height: 48px; padding: 0 22px; border: none; border-radius: 4px; font-family: var(--font-body); font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
-.ctl-stopall:hover, .ctl .ctl-btn-red:hover { background: #FF3B3B; }
+.ctl-stopall:hover, .ctl .ctl-btn-red:hover { background: var(--white); }
 
 .ctl-notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); font-size: 15px; max-height: 40vh; overflow-y: auto; }
 .ctl-notice-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ctl-notice ul { margin: 6px 0 0 18px; color: var(--muted); font-size: 14px; }
 .ctl-notice-ok { box-shadow: inset 4px 0 0 var(--ctl-green); }
-.ctl-notice-error { box-shadow: inset 4px 0 0 var(--ctl-red); }
-/* Solid red only when bots may still be betting */
-.ctl-notice-alarm { background: #FF0000; color: #000000; font-weight: 700; }
-.ctl-notice-alarm ul { color: #000000; }
+.ctl-notice-error { box-shadow: inset 4px 0 0 var(--ctl-orange); }
+/* Solid (full contrast) only when bots may still be betting */
+.ctl-notice-alarm { background: var(--btn-bg); color: var(--on-accent); font-weight: 700; }
+.ctl-notice-alarm ul { color: var(--on-accent); }
 .ctl-x { flex-shrink: 0; width: 40px; height: 40px; margin: -8px -8px -8px 0; border: none; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
 
 /* ── Tabs: name and state ── */
@@ -77,7 +80,7 @@
 .ctl-badge.ctl-is-halted::before { border-radius: 2px; }
 .ctl-status > p { margin-top: 10px; }
 .ctl-reason { color: var(--white); font-weight: 600; overflow-wrap: anywhere; }
-.ctl-reason-error { padding: 12px 14px; border: 1px solid var(--ctl-red); border-radius: 4px; }
+.ctl-reason-error { padding: 12px 14px; border: 1px solid var(--ctl-orange); border-radius: 4px; }
 .ctl-warn, .ctl-old { padding: 10px 14px; border-left: 4px solid var(--ctl-orange); background: rgba(242, 163, 58, 0.12); color: var(--text); overflow-wrap: anywhere; }
 .ctl-status > .ctl-old { margin: 0 0 14px; }
 .ctl-status.is-old .ctl-facts, .ctl-status.is-old .ctl-scores { opacity: 0.55; }
@@ -122,7 +125,7 @@
 .ctl-field { min-width: 0; scroll-margin-top: 140px; }
 .ctl-label { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
 .ctl-hint { margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.ctl-error { margin-top: 5px; font-size: 14px; font-weight: 600; color: var(--ctl-red); }
+.ctl-error { margin-top: 5px; font-size: 14px; font-weight: 600; color: var(--ctl-orange); }
 
 /* 16px text: iPhones zoom the page into anything smaller */
 .ctl input[type="number"], .ctl input[type="datetime-local"], .ctl select {
@@ -138,7 +141,7 @@
 :root:not(.theme-light):not(.theme-retro) .ctl input { color-scheme: dark; }
 .ctl input::placeholder { color: var(--muted); opacity: 1; }
 .ctl input:disabled, .ctl select:disabled { cursor: not-allowed; }
-.ctl .has-error input, .ctl .has-error select { border-color: var(--ctl-red); box-shadow: 0 0 0 1px var(--ctl-red); }
+.ctl .has-error input, .ctl .has-error select { border-color: var(--ctl-orange); box-shadow: 0 0 0 1px var(--ctl-orange); }
 .ctl-unit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
 .ctl-unit input { flex: 1; }
 
