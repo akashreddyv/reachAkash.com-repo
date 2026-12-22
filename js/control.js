@@ -17,8 +17,6 @@
   const COMMAND_MS = 90000;      // stop, resume and save wait for the bots to confirm
   const TAB_KEY = 'bots-control-tab';
   const GENERAL = 'general';     // the first tab: every bot's switch. Not a group of the API
-  const GUIDE = 'guide';         // every strategy in plain words; opened by a button, not a tab
-  const isView = (g) => g === GENERAL || g === GUIDE;
   const SORT_KEY = 'bots-control-sort';
 
   const gate = root.querySelector('[data-view="gate"]');
@@ -218,17 +216,24 @@
       tabs: el('div', { class: 'ctl-tabs' }),
       panel: el('div', { class: 'ctl-panel' })
     };
+    ui.top = el('div', { class: 'ctl-top' },
+      el('div', { class: 'ctl-bar' },
+        el('div', { class: 'ctl-who' },
+          el('span', { class: 'ctl-user', text: me }),
+          el('button', { class: 'ctl-link', type: 'button', text: 'Sign out', onclick: signOut })),
+        ui.stopAll));
+    ui.main = el('div', { class: 'ctl-main' }, ui.panel);
     fill(app,
       el('h1', { class: 'visually-hidden', text: 'Bots control panel' }),
-      el('div', { class: 'ctl-top' },
-        el('div', { class: 'ctl-bar' },
-          el('div', { class: 'ctl-who' },
-            el('span', { class: 'ctl-user', text: me }),
-            el('button', { class: 'ctl-link', type: 'button', text: 'Sign out', onclick: signOut })),
-          ui.stopAll),
-        ui.notices),
-      ui.tabs, ui.panel);
+      el('div', { class: 'ctl-side' }, ui.top, ui.tabs), ui.main);
+    placeNotices();
   }
+  // Messages stay in view: under the top bar on a phone, above the panel beside the left column.
+  const wide = window.matchMedia('(min-width: 1100px)');        // as in control.css
+  function placeNotices() {
+    if (ui.notices) { if (wide.matches) ui.main.prepend(ui.notices); else ui.top.append(ui.notices); }
+  }
+  wide.addEventListener('change', placeNotices);
 
   // kind: ok (goes away by itself), error, alarm (a stop that may not have worked)
   function notice(kind, text, details) {
@@ -242,31 +247,31 @@
   }
   function clearNotices() { if (ui.notices) ui.notices.replaceChildren(); }
 
+  // On a wide screen the tabs are a column on the left with every bot on its own line; on a phone they are two rows: the
+  // exchanges, then the bots of the open one.
   function renderTabs() {
-    const venues = [...new Set(groups.map((g) => g.venue))];
     const now = groups.find((g) => g.group === current);
-    // With several bots behind one tab, its small text tells a problem first, else the most active one.
-    const rank = ['halted', 'offline', 'running', 'paper', 'off'];
-    const worst = (list) => list.map((g) => g.status.state)
-      .sort((a, b) => (rank.indexOf(a) + 1 || 1.5) - (rank.indexOf(b) + 1 || 1.5))[0];
-    const tab = (label, state, on, go, text) => el('button', { class: 'ctl-tab', type: 'button', 'aria-pressed': String(on), onclick: go },
-      el('span', { class: 'ctl-tab-name', text: label }),
-      el('span', { class: 'ctl-tab-state ctl-is-' + stateOf(state).cls, text: text || stateOf(state).word }));
+    const tab = (label, cls, on, go, text) => el('button', { class: 'ctl-tab', type: 'button', 'aria-pressed': String(on), onclick: go },
+      el('span', { class: 'ctl-tab-name', text: label }), el('span', { class: 'ctl-tab-state ctl-is-' + cls, text }));
+    const isOn = (g) => g.status.state === 'running';
+    // Several bots behind one tab: the one state they share, else how many are on. A bot that doesn't report comes first.
+    const summary = (list) => {
+      const lost = list.find((g) => stateOf(g.status.state).cls === 'offline'), on = list.filter(isOn).length;
+      if (lost || list.every((g) => g.status.state === list[0].status.state)) { const s = stateOf((lost || list[0]).status.state); return [s.cls, s.word]; }
+      return [on ? 'running' : 'off', on + ' of ' + list.length + ' on'];
+    };
     const focused = ui.tabs.contains(document.activeElement) ? [...ui.tabs.querySelectorAll('button')].indexOf(document.activeElement) : -1;
-    const inVenue = groups.filter((g) => now && g.venue === now.venue);
-    const on = groups.filter((g) => g.status.state === 'running').length, paper = groups.filter((g) => g.status.state === 'paper').length;
-    fill(ui.tabs,
-      el('div', { class: 'ctl-tabrow', role: 'group', 'aria-label': 'Overview and exchanges' },
-        tab('General', worst(groups), current === GENERAL, () => switchTo(GENERAL), on + ' of ' + groups.length + ' on' + (paper ? ' · ' + paper + ' paper' : '')), venues.map((v) => {
-        const list = groups.filter((g) => g.venue === v);
-        return tab(v, worst(list), now && now.venue === v, () => {
-          if (now && now.venue === v) return;
-          const last = list.find((g) => g.group === lastIn[v]) || list[0];
-          switchTo(last.group);
-        });
-      })),
-      inVenue.length > 1 ? el('div', { class: 'ctl-tabrow ctl-tabrow-2', role: 'group', 'aria-label': now.venue + ' bots' },
-        inVenue.map((g) => tab(g.title, g.status.state, g.group === current, () => switchTo(g.group)))) : null);
+    const paper = groups.filter((g) => g.status.state === 'paper').length;
+    const general = tab('General', summary(groups)[0], current === GENERAL, () => switchTo(GENERAL),
+      groups.filter(isOn).length + ' of ' + groups.length + ' on' + (paper ? ' · ' + paper + ' paper' : ''));
+    fill(ui.tabs, general, [...new Set(groups.map((g) => g.venue))].map((v) => {
+      const list = groups.filter((g) => g.venue === v), open = !!now && now.venue === v, [cls, word] = summary(list);
+      const venue = tab(v, cls, open, () => { if (!open) switchTo((list.find((g) => g.group === lastIn[v]) || list[0]).group); }, word);
+      venue.classList.add('ctl-tab-venue');
+      return el('div', { class: 'ctl-venue' + (open ? ' is-open' : '') + (list.length > 1 ? '' : ' is-single'), role: 'group', 'aria-label': v },
+        venue, el('p', { class: 'ctl-venue-name', 'aria-hidden': 'true', text: v }),
+        el('div', { class: 'ctl-venue-bots' }, list.map((g) => { const s = stateOf(g.status.state); return tab(g.title, s.cls, g.group === current, () => switchTo(g.group), s.word); })));
+    }));
     if (focused >= 0) { const b = ui.tabs.querySelectorAll('button')[focused]; if (b) b.focus({ preventScroll: true }); }   // never scroll the page on a refresh
   }
   const lastIn = {};
@@ -274,9 +279,8 @@
   async function switchTo(g) {
     if (g === current || !await mayLeave()) return;
     clearNotices();
-    const jump = g === GUIDE || current === GUIDE;           // to and from the long list: start at the top
     openGroup(g);
-    if (jump) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (ui.panel.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: 'instant' });   // the left column stays in view: start the new tab at its top
   }
   // Asks before unsaved changes are dropped.
   async function mayLeave() {
@@ -291,10 +295,10 @@
   }
   function openGroup(g) {
     current = g;
-    if (!isView(g)) lastIn[groups.find((x) => x.group === g).venue] = g;
+    if (g !== GENERAL) lastIn[groups.find((x) => x.group === g).venue] = g;
     try { localStorage.setItem(TAB_KEY, g); } catch (e) {}
     renderTabs();
-    if (g === GENERAL) buildGeneral(); else if (g === GUIDE) buildGuide(); else buildPanel();
+    if (g === GENERAL) buildGeneral(); else buildPanel();
     refresh(true);
   }
 
@@ -469,7 +473,7 @@
   // Every 10 s while the page is visible. `full` also reloads the tabs' states and the change log.
   async function refresh(full) {
     clearTimeout(pollTimer);
-    if (me && isView(current)) return refreshGeneral();
+    if (me && current === GENERAL) return refreshGeneral();
     const g = current, asked = epoch, p = panels[g];
     if (!me || !g || !p) return;
     const mine = p.asked = (p.asked || 0) + 1;
@@ -510,7 +514,7 @@
   }
   function schedule() {
     clearTimeout(pollTimer);
-    const fast = current && !isView(current) && isManual(current);
+    const fast = current && current !== GENERAL && isManual(current);
     if (me && !document.hidden) pollTimer = setTimeout(() => refresh(false), fast ? MANUAL_REFRESH_MS : REFRESH_MS);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); else clearTimeout(pollTimer); });
@@ -543,43 +547,51 @@
     updateSaveBar();
   }
 
-  // ── Every strategy explained, A to Z ────────────────────────────
+  // ── Every strategy explained: a window over the page, read like a document ──
   // The names and the text come from the API: this file is public and they are not.
-  const guideBtn = () => el('button', { class: 'btn btn-outline ctl-guide-btn', type: 'button', text: 'Strategies explained', onclick: () => switchTo(GUIDE) });
-  function buildGuide() {
-    ui.status = ui.form = ui.saveBar = ui.countdown = null;
-    ui.panel.className = 'ctl-panel is-guide';
-    const box = el('section', { class: 'ctl-guide', 'aria-label': 'Strategies explained' }), asked = epoch;
+  const guideBtn = () => el('button', { class: 'btn btn-outline ctl-guide-btn', type: 'button', text: 'Strategies explained', onclick: openGuide });
+  function openGuide() {
+    if (openDialog) return;
+    const text = el('div', { class: 'ctl-doc-text', tabindex: '0', role: 'document' });
+    const close = el('button', { class: 'ctl-x', type: 'button', 'aria-label': 'Close', text: '×', onclick: () => dlg.close() });
+    const dlg = el('dialog', { class: 'ctl-dialog ctl-doc', 'aria-labelledby': 'ctl-doc-title' },
+      el('div', { class: 'ctl-doc-head' }, el('h2', { id: 'ctl-doc-title', text: 'Strategies explained' }), close), text);
     const load = async () => {
-      fill(box, el('h2', { text: 'Strategies explained' }), el('p', { class: 'ctl-muted', role: 'status', text: 'Loading…' }));
+      fill(text, el('p', { class: 'ctl-muted', role: 'status', text: 'Loading…' }));
       try {
         const d = await call('/api/v1/guide');
-        if (me && current === GUIDE && box.isConnected) renderGuide(box, d);
+        if (dlg.isConnected) renderGuide(text, d);
       } catch (e) {
-        if (me && box.isConnected) fill(box, el('h2', { text: 'Strategies explained' }), el('p', { class: 'ctl-warn', text: e.message }),
-          el('button', { class: 'btn btn-outline', type: 'button', text: 'Try again', onclick: load }));
+        if (dlg.isConnected) fill(text, el('p', { class: 'ctl-warn', text: e.message }),
+          el('p', {}, el('button', { class: 'btn btn-outline', type: 'button', text: 'Try again', onclick: load })));
         if (!(e instanceof ApiError)) console.error(e);
       }
     };
-    fill(ui.panel, box);
-    if (asked === epoch) load();
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });      // beside the window
+    dlg.addEventListener('close', () => {
+      dlg.remove(); openDialog = null;
+      const b = app.querySelector('.ctl-guide-btn');       // the page may have redrawn the button meanwhile
+      if (b) b.focus({ preventScroll: true });
+    });
+    root.append(dlg);
+    openDialog = dlg;
+    dlg.showModal();
+    text.focus();
+    load();
   }
   function renderGuide(box, d) {
-    const place = (w) => el('li', {}, modeTag(w.mode),
-      el('span', {}, w.group ? el('button', { class: 'ctl-link', type: 'button', text: w.title, onclick: () => switchTo(w.group) }) : w.title, w.stopped ? ' (stopped)' : '',
-        w.settings ? el('span', { class: 'ctl-muted', text: ' ' + w.settings }) : null));
+    const place = (w) => [el('span', { class: 'ctl-is-' + (w.mode === 'real' ? 'running' : 'paper'), text: MODES[w.mode].word }),
+      ' on ' + w.title + (w.stopped ? ' (stopped)' : '') + (w.settings ? ', ' + w.settings : '')];
     fill(box,
-      el('h2', { text: 'Strategies explained' }),
-      (d.intro || []).map((t) => el('p', { class: 'ctl-guide-intro', text: t })),
-      (d.sections || []).map((s) => el('section', { class: 'ctl-section' },
-        el('h2', { text: s.letter + ' · ' + s.title }),
-        el('div', { class: 'ctl-guide-list' }, s.entries.map((e) => {
+      (d.intro || []).map((t) => el('p', { text: t })),
+      (d.sections || []).map((s) => [
+        el('h3', { text: s.letter + ' · ' + s.title }),
+        s.entries.map((e) => {
           const on = e.where.filter((w) => MODES[w.mode]);
-          return el('article', { class: 'ctl-guide-one' + (on.length || !e.where.length ? '' : ' is-off') },
-            el('h3', { text: e.name + ' · ' + e.title }),
-            el('p', { text: e.text }),
-            on.length ? el('ul', {}, on.map(place)) : e.where.length ? el('p', { class: 'ctl-muted', text: 'Off everywhere' }) : null);
-        })))));
+          return [el('h4', { text: e.name + ' · ' + e.title }), el('p', { text: e.text }),
+            on.length ? el('p', { class: 'ctl-doc-where' }, on.map((w, i) => [i ? el('br') : null, place(w)]).flat(2).filter(Boolean))
+              : e.where.length ? el('p', { class: 'ctl-doc-where', text: 'Off everywhere' }) : null];
+        })]).flat(3));
   }
 
   // ── General: every bot, each with its switch ────────────────────

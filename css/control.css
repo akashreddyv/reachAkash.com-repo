@@ -62,15 +62,21 @@
 .ctl-notice-alarm ul { color: var(--on-accent); }
 .ctl-x { flex-shrink: 0; width: 40px; height: 40px; margin: -8px -8px -8px 0; border: none; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
 
-/* ── Tabs: name and state ── */
-.ctl-tabrow { display: flex; gap: 8px; margin-bottom: 8px; }
-.ctl-tab { flex: 1; min-width: 0; min-height: 56px; padding: 8px 12px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; border: 1px solid var(--border); border-radius: 4px; background: none; color: var(--muted); font-family: var(--font-body); text-align: left; cursor: pointer; }
+/* ── Tabs: name and state. Two rows on a phone: the exchanges, then the bots of the open one; a column on the left of a
+   wide screen (below) ── */
+.ctl-side, .ctl-venue { display: contents; }
+.ctl-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ctl-venue-name { display: none; }
+.ctl-venue-bots { order: 1; flex: 1 0 100%; display: none; gap: 8px; }
+.ctl-venue.is-open:not(.is-single) .ctl-venue-bots { display: flex; }
+.ctl-tab { flex: 1; min-width: 0; min-height: 56px; padding: 8px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; border: 1px solid var(--border); border-radius: 4px; background: none; color: var(--muted); font-family: var(--font-body); text-align: left; cursor: pointer; }
 .ctl-tab-name { font-size: 16px; font-weight: 600; }
 .ctl-tab-state { font-size: 12.5px; font-weight: 500; }
+@media (max-width: 420px) { .ctl-tab { padding: 8px; } .ctl-tab-name { font-size: 15px; } }
 .ctl-tab[aria-pressed="true"] { border-color: var(--accent); background: var(--card); color: var(--white); box-shadow: inset 0 -3px 0 var(--accent); }
-.ctl-tabrow-2 .ctl-tab { min-height: 50px; }
-.ctl-tabrow-2 .ctl-tab-name { font-size: 15px; }
-.ctl-panel { margin-top: 18px; }
+.ctl-venue-bots .ctl-tab { min-height: 50px; }
+.ctl-venue-bots .ctl-tab-name { font-size: 15px; }
+.ctl-main { margin-top: 18px; min-width: 0; }
 
 /* ── Cards and sections ── */
 .ctl-card, .ctl-row { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 18px 16px; }
@@ -150,7 +156,7 @@
   background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
 }
 .ctl select option { background: var(--card); color: var(--text); }
-:root:not(.theme-light):not(.theme-retro) .ctl input { color-scheme: dark; }
+:root:not(.theme-light):not(.theme-retro) :is(.ctl input, .ctl-doc-text, .ctl-side) { color-scheme: dark; }
 .ctl input::placeholder { color: var(--muted); opacity: 1; }
 .ctl input:disabled, .ctl select:disabled { cursor: not-allowed; }
 .ctl .has-error input, .ctl .has-error select { border-color: var(--ctl-orange); box-shadow: 0 0 0 1px var(--ctl-orange); }
@@ -194,16 +200,6 @@
   .ctl-sort { order: 1; flex: 1 0 100%; }
   .ctl .ctl-sort select { flex: 1; }
 }
-/* Every strategy explained */
-.ctl-guide-intro { max-width: 760px; color: var(--muted); font-size: 15px; }
-.ctl-guide-intro + .ctl-guide-intro { margin-top: 10px; }
-.ctl-guide-list { display: grid; gap: 14px; }
-.ctl-guide-one { padding: 16px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); font-size: 15px; overflow-wrap: anywhere; }
-.ctl-guide-one.is-off h3 { color: var(--muted); }
-.ctl-guide-one p { margin-top: 6px; }
-.ctl-guide-one ul { display: grid; gap: 6px; margin-top: 12px; list-style: none; font-size: 14px; }
-.ctl-guide-one li { display: flex; align-items: baseline; gap: 10px; }
-.ctl-guide-one .ctl-link { min-height: 0; }
 .ctl-row { border-left: 4px solid var(--border); }
 .ctl-row.is-real { border-left-color: var(--ctl-green); }
 .ctl-row.is-paper { border-left-color: var(--ctl-paper); }
@@ -291,7 +287,23 @@
 .ctl-dialog-actions { display: flex; gap: 10px; margin-top: 22px; }
 .ctl-dialog-actions .btn { flex: 1; }
 
+/* ── Every strategy explained: a window that reads like a document ── */
+.ctl-dialog.ctl-doc { width: min(760px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
+.ctl-doc[open] { display: flex; flex-direction: column; }
+.ctl-doc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.ctl .ctl-doc-head h2 { margin: 0; }
+.ctl-doc-head .ctl-x { width: 44px; height: 44px; margin: -6px -10px -6px 0; }
+.ctl-doc-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 32px; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.ctl-doc-text:focus { outline: none; }
+.ctl-doc-text p + p { margin-top: 10px; }
+.ctl .ctl-doc-text h3 { margin: 34px 0 0; padding-top: 22px; border-top: 1px solid var(--border); font-family: var(--font-display); font-size: 20px; }
+.ctl-doc-text h4 { margin: 22px 0 4px; color: var(--white); font-size: 16px; font-weight: 600; }
+.ctl-doc-text p.ctl-doc-where { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.ctl-doc-where span { font-weight: 600; }
+
 @media (min-width: 700px) {
+  .ctl-doc-head { padding: 16px 32px; }
+  .ctl-doc-text { padding: 24px 32px 40px; }
   .page-inner.ctl { padding: 0 24px 100px; }
   .ctl-top { margin: 0 -24px 22px; }
   .ctl-bar, .ctl-notice, .ctl-save { padding-left: 24px; padding-right: 24px; }
@@ -311,8 +323,7 @@
 /* ── Wide screens use the width (Akash 2026-12-19: "i dont need to have to scroll a lot to see most stuff, utilise the
    space on the sides too but dont cluster it"). Phones keep the single column above. ── */
 @media (min-width: 900px) {
-  .ctl-rows { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
-  .ctl-guide-list { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+  .ctl-rows { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-items: start; }
   .ctl-rows .ctl-details { grid-template-columns: 1fr 1fr; }
   .ctl-rows .ctl-details > .ctl-wide, .ctl-rows .ctl-details > .ctl-half { grid-column: 1 / -1; }
   /* an open stop loss or Telegram: its switches side by side */
@@ -324,7 +335,31 @@
   .ctl-general > * { grid-column: 1 / -1; }
   .ctl-general > .ctl-ses-venue { grid-column: auto; }
 }
+/* The left column (js/control.js `wide` has the same width): your name, Stop all and every bot, always in view */
 @media (min-width: 1100px) {
+  .page-inner.ctl { max-width: none; padding: 0 24px 100px; }
+  .ctl-app { display: grid; grid-template-columns: 188px minmax(0, 1700px); column-gap: 24px; align-items: start; }
+  .ctl-side { display: block; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 16px 0; background: var(--bg); box-shadow: 0 0 0 10px var(--bg); }   /* solid: the space theme has pictures behind it */
+  .ctl-top { position: static; margin: 0; padding: 0; border: none; background: none; }
+  .ctl-bar { display: block; padding: 0; }
+  .ctl-who { justify-content: space-between; }
+  .ctl-stopall { width: 100%; margin: 6px 0 14px; }
+  .ctl-tabs, .ctl-venue, .ctl-venue-bots, .ctl-venue.is-open:not(.is-single) .ctl-venue-bots { display: block; }
+  .ctl-venue { margin-top: 18px; }
+  .ctl-tab-venue { display: none; }
+  .ctl-venue-name { display: block; padding: 0 12px 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--white); }
+  .ctl-tab, .ctl-venue-bots .ctl-tab { width: 100%; min-height: 50px; padding: 6px 12px; border-color: transparent; }
+  .ctl-tab .ctl-tab-name { font-size: 15px; }
+  .ctl-tab:hover { background: var(--card); }
+  .ctl-tab[aria-pressed="true"] { border-color: var(--border); box-shadow: inset 3px 0 0 var(--accent); }
+  .ctl-main { margin-top: 16px; }
+  .ctl-notices { position: sticky; top: 0; z-index: 60; }
+  .ctl-notices:not(:empty) { margin-bottom: 16px; }
+  .ctl-notice { border: 1px solid var(--border); border-radius: 4px; padding: 12px 16px; }
+  .ctl-save { margin-left: 0; margin-right: 0; border-radius: 4px; }
+  .ctl-section { margin-top: 32px; }
+}
+@media (min-width: 1240px) {
   /* My bets: the switch and the sales on the left, your bets as cards on the right */
   .ctl-panel.is-manual { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start; }
   .is-manual > :nth-child(1) { grid-column: 1; grid-row: 1; }
@@ -337,15 +372,9 @@
   .is-manual .ctl-mb-list > li { padding: 16px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); }
   .is-manual .ctl-mb-list > li.has-stop { border-left: 3px solid var(--accent); }
 }
-@media (min-width: 1200px) {
-  .page-inner.ctl { max-width: 1600px; padding: 0 32px 100px; }
-  .ctl-top { margin: 0 -32px 22px; }
-  .ctl-bar, .ctl-notice { padding-left: 32px; padding-right: 32px; }
-  .ctl-save { margin-left: 0; margin-right: 0; border-radius: 4px; }
-  .ctl-section { margin-top: 32px; }
-
+@media (min-width: 1360px) {
   /* A bots tab: the status across the top, the settings on the left, recent bets and changes in a column on the right */
-  .ctl-panel.is-bots { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start; }
+  .ctl-panel.is-bots { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start; }
   .is-bots > :nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
   .is-bots > :nth-child(2) { grid-column: 1; grid-row: 2 / 4; }
   .is-bots > :nth-child(3) { grid-column: 2; grid-row: 2; }
