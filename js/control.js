@@ -17,6 +17,9 @@
   const COMMAND_MS = 90000;      // stop, resume and save wait for the bots to confirm
   const TAB_KEY = 'bots-control-tab';
   const GENERAL = 'general';     // the first tab: every bot's switch. Not a group of the API
+  const GUIDE = 'guide';         // every strategy in plain words; opened by a button, not a tab
+  const isView = (g) => g === GENERAL || g === GUIDE;
+  const SORT_KEY = 'bots-control-sort';
 
   const gate = root.querySelector('[data-view="gate"]');
   const app = root.querySelector('[data-view="app"]');
@@ -99,7 +102,7 @@
   // Real money is green, paper is blue, everywhere on the page. The amounts keep red for a loss and green for a gain.
   const MODES = {
     real: { word: 'Real', title: 'Real money' },
-    paper: { word: 'Paper', title: 'No money. Paper usually looks better than real: real orders often miss.' }
+    paper: { word: 'Paper', title: 'No money. A bet counts only if the price was still there when asked a second time. Real orders miss even some of those.' }
   };
   const modeTag = (mode) => el('span', { class: 'ctl-mode-tag is-' + mode, title: MODES[mode].title, text: MODES[mode].word });
   // One line of numbers: real or paper, the sum, its % of the money staked, how many bets.
@@ -271,7 +274,9 @@
   async function switchTo(g) {
     if (g === current || !await mayLeave()) return;
     clearNotices();
+    const jump = g === GUIDE || current === GUIDE;           // to and from the long list: start at the top
     openGroup(g);
+    if (jump) window.scrollTo({ top: 0, behavior: 'instant' });
   }
   // Asks before unsaved changes are dropped.
   async function mayLeave() {
@@ -286,10 +291,10 @@
   }
   function openGroup(g) {
     current = g;
-    if (g !== GENERAL) lastIn[groups.find((x) => x.group === g).venue] = g;
+    if (!isView(g)) lastIn[groups.find((x) => x.group === g).venue] = g;
     try { localStorage.setItem(TAB_KEY, g); } catch (e) {}
     renderTabs();
-    if (g === GENERAL) buildGeneral(); else buildPanel();
+    if (g === GENERAL) buildGeneral(); else if (g === GUIDE) buildGuide(); else buildPanel();
     refresh(true);
   }
 
@@ -464,7 +469,7 @@
   // Every 10 s while the page is visible. `full` also reloads the tabs' states and the change log.
   async function refresh(full) {
     clearTimeout(pollTimer);
-    if (me && current === GENERAL) return refreshGeneral();
+    if (me && isView(current)) return refreshGeneral();
     const g = current, asked = epoch, p = panels[g];
     if (!me || !g || !p) return;
     const mine = p.asked = (p.asked || 0) + 1;
@@ -505,7 +510,7 @@
   }
   function schedule() {
     clearTimeout(pollTimer);
-    const fast = current && current !== GENERAL && isManual(current);
+    const fast = current && !isView(current) && isManual(current);
     if (me && !document.hidden) pollTimer = setTimeout(() => refresh(false), fast ? MANUAL_REFRESH_MS : REFRESH_MS);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); else clearTimeout(pollTimer); });
@@ -536,6 +541,45 @@
     renderStatus();
     renderRowStats();
     updateSaveBar();
+  }
+
+  // ── Every strategy explained, A to Z ────────────────────────────
+  // The names and the text come from the API: this file is public and they are not.
+  const guideBtn = () => el('button', { class: 'btn btn-outline ctl-guide-btn', type: 'button', text: 'Strategies explained', onclick: () => switchTo(GUIDE) });
+  function buildGuide() {
+    ui.status = ui.form = ui.saveBar = ui.countdown = null;
+    ui.panel.className = 'ctl-panel is-guide';
+    const box = el('section', { class: 'ctl-guide', 'aria-label': 'Strategies explained' }), asked = epoch;
+    const load = async () => {
+      fill(box, el('h2', { text: 'Strategies explained' }), el('p', { class: 'ctl-muted', role: 'status', text: 'Loading…' }));
+      try {
+        const d = await call('/api/v1/guide');
+        if (me && current === GUIDE && box.isConnected) renderGuide(box, d);
+      } catch (e) {
+        if (me && box.isConnected) fill(box, el('h2', { text: 'Strategies explained' }), el('p', { class: 'ctl-warn', text: e.message }),
+          el('button', { class: 'btn btn-outline', type: 'button', text: 'Try again', onclick: load }));
+        if (!(e instanceof ApiError)) console.error(e);
+      }
+    };
+    fill(ui.panel, box);
+    if (asked === epoch) load();
+  }
+  function renderGuide(box, d) {
+    const place = (w) => el('li', {}, modeTag(w.mode),
+      el('span', {}, w.group ? el('button', { class: 'ctl-link', type: 'button', text: w.title, onclick: () => switchTo(w.group) }) : w.title, w.stopped ? ' (stopped)' : '',
+        w.settings ? el('span', { class: 'ctl-muted', text: ' ' + w.settings }) : null));
+    fill(box,
+      el('h2', { text: 'Strategies explained' }),
+      (d.intro || []).map((t) => el('p', { class: 'ctl-guide-intro', text: t })),
+      (d.sections || []).map((s) => el('section', { class: 'ctl-section' },
+        el('h2', { text: s.letter + ' · ' + s.title }),
+        el('div', { class: 'ctl-guide-list' }, s.entries.map((e) => {
+          const on = e.where.filter((w) => MODES[w.mode]);
+          return el('article', { class: 'ctl-guide-one' + (on.length || !e.where.length ? '' : ' is-off') },
+            el('h3', { text: e.name + ' · ' + e.title }),
+            el('p', { text: e.text }),
+            on.length ? el('ul', {}, on.map(place)) : e.where.length ? el('p', { class: 'ctl-muted', text: 'Off everywhere' }) : null);
+        })))));
   }
 
   // ── General: every bot, each with its switch ────────────────────
@@ -582,7 +626,7 @@
     fill(box,
       old ? el('p', { class: 'ctl-old', role: 'status', text: 'Can’t refresh: this is from ' + ago(age) + '. ' + general.error }) : null,
       el('div', { class: 'ctl-score' },
-        el('h2', { class: 'ctl-ses-title', text: 'Today, all bots' }),
+        el('div', { class: 'ctl-head' }, el('h2', { class: 'ctl-ses-title', text: 'Today, all bots' }), guideBtn()),
         numbers('real', total('today'), { big: true }), numbers('paper', total('today_paper'), { big: true })),
       [...new Set(groups.map((g) => g.venue))].map((v) => {
         const list = groups.filter((g) => g.venue === v), acc = list.map((g) => g.status).find((s) => isNum(s.account_total)) || {};
@@ -826,11 +870,33 @@
 
   // 2. Strategies
   function strategiesSection(p) {
-    const rows = p.draft.strategies || [];
+    // The tiles' order is only how they are shown: each keeps its place in the settings (`at`), so sorting changes nothing to save.
+    const tiles = (p.draft.strategies || []).map((r, i) => ({ r, card: strategyCard(p, r, i) }));
+    const box = el('div', { class: 'ctl-rows' });
+    const sort = (key) => fill(box, tiles.sort(SORTS.find((s) => s[0] === key)[2](p)).map((t) => t.card));
+    let now = SORTS[0][0];
+    try { now = (SORTS.find((s) => s[0] === localStorage.getItem(SORT_KEY)) || SORTS[0])[0]; } catch (e) {}
+    const pick = el('select', { onchange: () => { sort(pick.value); try { localStorage.setItem(SORT_KEY, pick.value); } catch (e) {} } },
+      SORTS.map(([key, text]) => el('option', { value: key, text, selected: key === now })));
+    sort(now);
     return el('section', { class: 'ctl-section' },
-      el('h2', { text: 'Strategies' }),
-      rows.length ? el('div', { class: 'ctl-rows' }, rows.map((r, i) => strategyCard(p, r, i))) : el('p', { class: 'ctl-muted', text: 'None.' }));
+      el('div', { class: 'ctl-head' }, el('h2', { text: 'Strategies' }),
+        tiles.length > 1 ? el('label', { class: 'ctl-sort' }, el('span', { text: 'Sort' }), pick) : null, guideBtn()),
+      tiles.length ? box : el('p', { class: 'ctl-muted', text: 'None.' }));
   }
+  // By this session's numbers. Real and paper are never added up, so each has its own order; a strategy without bets comes last.
+  const byName = (a, b) => a.r.label.localeCompare(b.r.label, 'en', { numeric: true });
+  const byNumber = (mode, key) => (p) => {
+    const of = (t) => { const s = (((p.data.status || {}).strategies || []).find((x) => x.id === t.r.id) || {})[mode] || {}; return s.bets ? s[key] : -Infinity; };
+    return (a, b) => { const x = of(a), y = of(b); return x === y ? byName(a, b) : y - x; };
+  };
+  const SORTS = [
+    ['name', 'Name, A to Z', () => byName],
+    ['bets-real', 'Most bets, real', byNumber('real', 'bets')],
+    ['bets-paper', 'Most bets, paper', byNumber('paper', 'bets')],
+    ['pnl-real', 'Highest profit, real', byNumber('real', 'pnl')],
+    ['pnl-paper', 'Highest profit, paper', byNumber('paper', 'pnl')]
+  ];
   function strategyCard(p, r, i) {
     const d = p.data, lim = d.limits || {}, at = 'strategies.' + i + '.';
     const known = (d.catalog || []).find((c) => c.strategy === r.strategy) || {};

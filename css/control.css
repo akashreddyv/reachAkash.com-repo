@@ -184,6 +184,26 @@
 
 /* Real money: green edge; paper: blue edge; off: plain */
 .ctl-rows { display: grid; gap: 14px; }
+/* A heading with its choices beside it: how the tiles are sorted, and the way to the explanations */
+.ctl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+.ctl .ctl-head h2 { margin: 0 auto 0 0; }
+.ctl .ctl-guide-btn { padding: 0 14px; min-height: 44px; font-size: 13px; }
+.ctl-sort { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.ctl .ctl-sort select { width: auto; min-height: 44px; }
+@media (max-width: 699px) {
+  .ctl-sort { order: 1; flex: 1 0 100%; }
+  .ctl .ctl-sort select { flex: 1; }
+}
+/* Every strategy explained */
+.ctl-guide-intro { max-width: 760px; color: var(--muted); font-size: 15px; }
+.ctl-guide-intro + .ctl-guide-intro { margin-top: 10px; }
+.ctl-guide-list { display: grid; gap: 14px; }
+.ctl-guide-one { padding: 16px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); font-size: 15px; overflow-wrap: anywhere; }
+.ctl-guide-one.is-off h3 { color: var(--muted); }
+.ctl-guide-one p { margin-top: 6px; }
+.ctl-guide-one ul { display: grid; gap: 6px; margin-top: 12px; list-style: none; font-size: 14px; }
+.ctl-guide-one li { display: flex; align-items: baseline; gap: 10px; }
+.ctl-guide-one .ctl-link { min-height: 0; }
 .ctl-row { border-left: 4px solid var(--border); }
 .ctl-row.is-real { border-left-color: var(--ctl-green); }
 .ctl-row.is-paper { border-left-color: var(--ctl-paper); }
@@ -292,6 +312,7 @@
    space on the sides too but dont cluster it"). Phones keep the single column above. ── */
 @media (min-width: 900px) {
   .ctl-rows { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+  .ctl-guide-list { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
   .ctl-rows .ctl-details { grid-template-columns: 1fr 1fr; }
   .ctl-rows .ctl-details > .ctl-wide, .ctl-rows .ctl-details > .ctl-half { grid-column: 1 / -1; }
   /* an open stop loss or Telegram: its switches side by side */
