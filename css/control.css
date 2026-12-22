@@ -5,12 +5,13 @@
    that need a look are orange. */
 .page-bots-control {
   --ctl-green: #2fbf71;
+  --ctl-paper: #5aa9ff;          /* paper bets: blue, never green */
   --ctl-orange: #f2a33a;
   --ctl-red: var(--accent-red);
   --ctl-dim: 0.75;               /* switched-off settings: quieter, still readable */
 }
-:root.theme-light .page-bots-control { --ctl-green: #12804a; --ctl-orange: #9a5b00; --ctl-red: #d90000; --ctl-dim: 0.88; }
-:root.theme-retro .page-bots-control { --ctl-green: #00502a; --ctl-orange: #5e3700; --ctl-red: #8f0000; --ctl-dim: 0.95; }
+:root.theme-light .page-bots-control { --ctl-green: #12804a; --ctl-paper: #1559c7; --ctl-orange: #9a5b00; --ctl-red: #d90000; --ctl-dim: 0.88; }
+:root.theme-retro .page-bots-control { --ctl-green: #00502a; --ctl-paper: #00339a; --ctl-orange: #5e3700; --ctl-red: #8f0000; --ctl-dim: 0.95; }
 
 /* The site header scrolls away here, so the control bar (with Stop all) can stay at the top of a phone screen.
    The terminal and chat buttons would lie over the Save button. */
@@ -34,8 +35,8 @@
 .ctl-small { font-size: 13px; }
 .ctl-pos { color: var(--ctl-green); }
 .ctl-neg { color: var(--ctl-red); }
-.ctl-row-stats strong, .ctl-row-stats .ctl-pos, .ctl-row-stats .ctl-neg { white-space: nowrap; }
 .ctl-is-running { color: var(--ctl-green); }
+.ctl-is-paper { color: var(--ctl-paper); }
 .ctl-is-halted { color: var(--white); }
 .ctl-is-offline { color: var(--ctl-orange); }
 .ctl-is-off { color: var(--muted); }
@@ -97,7 +98,17 @@
 .ctl-score h3 { font-size: 13px; font-weight: 500; color: var(--muted); }
 .ctl-score p { font-size: 15px; }
 .ctl-score p.ctl-small { font-size: 13px; }
-.ctl-score-main strong { font-family: var(--font-display); font-size: 22px; }
+/* A line of numbers: Real (green) or Paper (blue), the sum, the bets */
+.ctl-mode-tag { flex: 0 0 auto; width: 52px; padding: 1px 0; border-radius: 999px; color: var(--bg); font: 700 11px/1.7 var(--font-body); letter-spacing: .04em; text-align: center; text-transform: uppercase; }
+.ctl-mode-tag.is-real { background: var(--ctl-green); }
+.ctl-mode-tag.is-paper { background: var(--ctl-paper); }
+.ctl-nums { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.ctl-nums + .ctl-nums { margin-top: 6px; }
+.ctl-nums-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; font-variant-numeric: tabular-nums; }
+.ctl-nums strong, .ctl-nums .ctl-pos, .ctl-nums .ctl-neg { white-space: nowrap; }
+.ctl-nums.is-big { margin-top: 8px; font-size: 15px; }
+.ctl-nums.is-big strong { font-family: var(--font-display); font-size: 22px; }
+.ctl-both { margin-top: 6px; }
 .ctl-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .ctl-actions:empty { display: none; }
 .ctl-actions .btn { flex: 1 1 auto; }
@@ -153,29 +164,39 @@
 .ctl-switch input:checked + .ctl-track { background: var(--ctl-green); border-color: var(--ctl-green); }
 .ctl-switch input:checked + .ctl-track::after { transform: translateX(20px); background: var(--bg); }
 .ctl-switch input:focus-visible + .ctl-track { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Paper bets only: on, but blue */
+.ctl-switch.is-paper input:checked + .ctl-track { background: var(--ctl-paper); border-color: var(--ctl-paper); }
+/* A strategy's switch: off, paper (blue), real money (green) */
+.ctl-tri { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 68px; min-height: 52px; padding: 0; border: none; background: none; color: var(--muted); font: 700 12px/1.4 var(--font-body); cursor: pointer; }
+.ctl-tri-track { position: relative; box-sizing: border-box; width: 66px; height: 30px; border-radius: 999px; border: 2px solid var(--muted); transition: background 0.15s, border-color 0.15s; }
+.ctl-tri-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform 0.15s; }
+.ctl-tri.is-paper { color: var(--ctl-paper); }
+.ctl-tri.is-paper .ctl-tri-track { background: var(--ctl-paper); border-color: var(--ctl-paper); }
+.ctl-tri.is-paper .ctl-tri-track::after { background: var(--bg); transform: translateX(18px); }
+.ctl-tri.is-real { color: var(--ctl-green); }
+.ctl-tri.is-real .ctl-tri-track { background: var(--ctl-green); border-color: var(--ctl-green); }
+.ctl-tri.is-real .ctl-tri-track::after { background: var(--bg); transform: translateX(36px); }
+.ctl-tri:focus-visible { outline: none; }
+.ctl-tri:focus-visible .ctl-tri-track { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ctl-form:disabled .ctl-tri { cursor: not-allowed; }
 .ctl-switch-label { font-size: 16px; font-weight: 600; color: var(--white); }
 .ctl-form:disabled .ctl-switch, .ctl-form:disabled .ctl-switch input { cursor: not-allowed; }
 
-/* Real money is solid and bright; paper is dashed and quiet */
+/* Real money: green edge; paper: blue edge; off: plain */
 .ctl-rows { display: grid; gap: 14px; }
-.ctl-row.is-real { border-left: 4px solid var(--accent); }
-.ctl-row.is-paper { border-style: dashed; border-left-width: 4px; border-left-color: var(--muted); background: none; }
-.ctl-row.is-off { border-left-color: var(--border); }
+.ctl-row { border-left: 4px solid var(--border); }
+.ctl-row.is-real { border-left-color: var(--ctl-green); }
+.ctl-row.is-paper { border-left-color: var(--ctl-paper); }
 .ctl-row.is-off .ctl-details, .ctl-row.is-off .ctl-row-stats, .ctl-row.is-off .ctl-desc { opacity: var(--ctl-dim); }
 .ctl-row.is-off .ctl-details:focus-within { opacity: 1; }
 .ctl-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ctl-row-title { min-width: 0; overflow-wrap: anywhere; }
 .ctl-row-title > span { display: block; font-size: 14px; color: var(--text); }
-/* Real or Paper, next to the name (Akash 2026-12-20: "cleaner and simpler") */
-.ctl-mode-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11px/1.6 var(--font-body); letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px; }
-.ctl-mode-tag.is-real { background: var(--btn-bg); color: var(--on-accent); }
-.ctl-mode-tag.is-paper { border: 1px dashed var(--muted); color: var(--muted); }
 .ctl-more > .ctl-desc { margin-top: 10px; }
 .ctl-desc { font-size: 14px; margin-top: 4px; }
-.ctl-row-stats { margin-top: 10px; font-size: 14px; }
+.ctl-row-stats { margin-top: 12px; }
 .ctl-row-stats:empty { display: none; }
 .ctl-row .ctl-details { margin-top: 16px; }
-.ctl-paper-note { margin-top: -8px; }
 /* A strategy card shows one line of its settings; the fields open on a tap */
 .ctl-more { margin-top: 10px; border-top: 1px solid var(--border); }
 .ctl-more > summary { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 0 3px; list-style: none; cursor: pointer; font-size: 14px; }
@@ -200,17 +221,13 @@
 .ctl-save:not(.is-dirty) { display: none; }      /* the save bar shows once something is changed */
 .ctl-fold > .ctl-card { border: none; border-top: 1px solid var(--border); border-radius: 0 0 4px 4px; background: none; }
 
-.ctl-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ctl-seg label, .ctl-chip { position: relative; cursor: pointer; }
-.ctl-seg input, .ctl-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.ctl-seg span, .ctl-chip span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 15px; font-weight: 500; }
-.ctl-seg-paper span { border-style: dashed; }
-.ctl-seg-real input:checked + span { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--on-accent); font-weight: 700; }
-.ctl-seg-paper input:checked + span { border: 2px dashed var(--text); color: var(--text); font-weight: 600; }
+.ctl-chip { position: relative; cursor: pointer; }
+.ctl-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ctl-chip span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .ctl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctl-chip span { min-width: 62px; border-radius: 999px; }
 .ctl-chip input:checked + span { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); color: var(--white); font-weight: 600; }
-.ctl-seg input:focus-visible + span, .ctl-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .ctl-stops { display: grid; gap: 4px; }
 .ctl-stop { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
@@ -241,7 +258,6 @@
 .ctl-mb.has-stop { border-left: 3px solid var(--accent); padding-left: 12px; }
 .ctl-mb-stop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .ctl-mb-box { flex: 0 0 auto; width: 8.5em; }
-.ctl-tag-paper { padding: 0 8px; border: 1px dashed var(--muted); border-radius: 999px; }
 .ctl-section > .ctl-link { margin-top: 8px; min-height: 44px; }
 .ctl-fold-body { padding: 0 16px 8px; }
 .ctl-fold-body > .ctl-link { margin-top: 4px; min-height: 44px; }

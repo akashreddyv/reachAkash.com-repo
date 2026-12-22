@@ -96,9 +96,29 @@
   }
   const names = (ids) => ids.map(groupName).join(' and ');
 
+  // Real money is green, paper is blue, everywhere on the page. The amounts keep red for a loss and green for a gain.
+  const MODES = {
+    real: { word: 'Real', title: 'Real money' },
+    paper: { word: 'Paper', title: 'No money. Paper usually looks better than real: real orders often miss.' }
+  };
+  const modeTag = (mode) => el('span', { class: 'ctl-mode-tag is-' + mode, title: MODES[mode].title, text: MODES[mode].word });
+  // One line of numbers: real or paper, the sum, its % of the money staked, how many bets.
+  function numbers(mode, s, { big, short } = {}) {
+    s = s || {};
+    const some = s.bets || s.unfilled;
+    return el('div', { class: 'ctl-nums' + (big ? ' is-big' : '') }, modeTag(mode),
+      el('span', { class: 'ctl-nums-main' },
+        s.bets ? el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }) : null,
+        s.bets && !short && isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes) || 'ctl-muted', text: pct(s.pct_on_stakes) }) : null,
+        el('span', { class: 'ctl-muted' + (s.bets ? '' : ' ctl-none'), text: !some ? 'no bets' : [plural(s.bets, 'bet'),
+          s.bets && !short ? count(s.won) + ' won' : null, s.bets ? count(s.lost) + ' lost' : null,
+          s.open ? count(s.open) + ' open' : null, s.unfilled && !short ? count(s.unfilled) + ' missed' : null].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · ') })));
+  }
+
   const STATES = {
     running: { word: 'Running', cls: 'running' },
     halted: { word: 'Stopped', cls: 'halted' },
+    paper: { word: 'Paper only', cls: 'paper' },
     off: { word: 'Off', cls: 'off' },
     offline: { word: 'Not reporting', cls: 'offline' }
   };
@@ -222,8 +242,8 @@
   function renderTabs() {
     const venues = [...new Set(groups.map((g) => g.venue))];
     const now = groups.find((g) => g.group === current);
-    // With several bots behind one tab, its small text tells the worst state.
-    const rank = ['halted', 'offline', 'off', 'running'];
+    // With several bots behind one tab, its small text tells a problem first, else the most active one.
+    const rank = ['halted', 'offline', 'running', 'paper', 'off'];
     const worst = (list) => list.map((g) => g.status.state)
       .sort((a, b) => (rank.indexOf(a) + 1 || 1.5) - (rank.indexOf(b) + 1 || 1.5))[0];
     const tab = (label, state, on, go, text) => el('button', { class: 'ctl-tab', type: 'button', 'aria-pressed': String(on), onclick: go },
@@ -231,10 +251,10 @@
       el('span', { class: 'ctl-tab-state ctl-is-' + stateOf(state).cls, text: text || stateOf(state).word }));
     const focused = ui.tabs.contains(document.activeElement) ? [...ui.tabs.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     const inVenue = groups.filter((g) => now && g.venue === now.venue);
-    const on = groups.filter((g) => g.status.state === 'running').length;
+    const on = groups.filter((g) => g.status.state === 'running').length, paper = groups.filter((g) => g.status.state === 'paper').length;
     fill(ui.tabs,
       el('div', { class: 'ctl-tabrow', role: 'group', 'aria-label': 'Overview and exchanges' },
-        tab('General', worst(groups), current === GENERAL, () => switchTo(GENERAL), on + ' of ' + groups.length + ' on'), venues.map((v) => {
+        tab('General', worst(groups), current === GENERAL, () => switchTo(GENERAL), on + ' of ' + groups.length + ' on' + (paper ? ' · ' + paper + ' paper' : '')), venues.map((v) => {
         const list = groups.filter((g) => g.venue === v);
         return tab(v, worst(list), now && now.venue === v, () => {
           if (now && now.venue === v) return;
@@ -530,27 +550,32 @@
   function renderGeneral() {
     const box = ui.general, focusKey = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const age = Date.now() - (general.loadedAt || Date.now()), old = !!general.error && age > STALE_MS;
-    const sum = (f) => groups.reduce((n, g) => n + (f(g.status.today || {}) || 0), 0);
+    // Today over every bot, real and paper each on their own
+    const total = (key) => {
+      const t = { bets: 0, won: 0, lost: 0, open: 0, unfilled: 0, pnl: 0 };
+      for (const g of groups) for (const k of Object.keys(t)) t[k] += ((g.status[key] || {})[k] || 0);
+      return { ...t, pnl: Number(t.pnl.toFixed(2)) };
+    };
     const halted = groups.filter((g) => g.status.state === 'halted').length;
     const mayBet = groups.some((g) => g.status.state === 'running' || (g.status.state === 'offline' && !g.status.halt));
     const row = (g) => {
-      const st = g.status, halt = st.halt, t = st.today || {}, on = st.state === 'running' || (st.state === 'offline' && !halt);
+      const st = g.status, halt = st.halt, paper = st.state === 'paper', on = st.state === 'running' || (st.state === 'offline' && !halt);
       const s = old ? { word: 'Last seen: ' + stateOf(st.state).word, cls: 'offline' } : stateOf(st.state);
-      const sw = toggle((isManual(g) ? 'Stops on ' : 'Bets of ') + groupName(g.group), on, () => {
-        sw.querySelector('input').checked = on;             // it shows what is true; the dialog does the asking
+      const sw = toggle((isManual(g) ? 'Stops on ' : paper ? 'Paper bets of ' : 'Bets of ') + groupName(g.group), on || paper, () => {
+        sw.querySelector('input').checked = on || paper;    // it shows what is true; the dialog does the asking
         if (on) stopGroup(g.group); else resumeGroup(g.group);
       }, { hideLabel: true });
       const input = sw.querySelector('input');
       input.dataset.key = g.group;
-      input.disabled = st.state === 'off';                  // nothing to resume: its own tab says what is missing
+      input.disabled = st.state === 'off' || paper;         // nothing to stop or resume: real money is switched on in its own tab
+      sw.classList.toggle('is-paper', paper);
       const why = halt ? halt.reason : st.state === 'off' ? st.note : null;
       return el('li', { class: 'ctl-ses' },
         el('div', { class: 'ctl-ses-text' },
           el('button', { class: 'ctl-ses-name', type: 'button', 'data-key': 'open ' + g.group, 'aria-label': 'Open ' + groupName(g.group), text: g.title, onclick: () => switchTo(g.group) }),
           el('span', { class: 'ctl-tab-state ctl-is-' + s.cls, text: s.word }),
           st.summary != null ? el('p', { class: 'ctl-hint', text: st.summary })
-            : el('p', { class: 'ctl-hint' }, el('strong', { class: signClass(t.pnl), text: gain(t.pnl) }),
-              ' today' + (st.open_bets ? ' · ' + count(st.open_bets) + ' open' : '')),
+            : el('div', { class: 'ctl-both' }, numbers('real', st.today, { short: true }), numbers('paper', st.today_paper, { short: true })),
           why ? el('p', { class: 'ctl-hint ctl-ses-why', text: tidy(why), title: why }) : null),
         sw);
     };
@@ -558,8 +583,7 @@
       old ? el('p', { class: 'ctl-old', role: 'status', text: 'Can’t refresh: this is from ' + ago(age) + '. ' + general.error }) : null,
       el('div', { class: 'ctl-score' },
         el('h2', { class: 'ctl-ses-title', text: 'Today, all bots' }),
-        el('p', { class: 'ctl-score-main' }, el('strong', { class: signClass(sum((t) => t.pnl)), text: gain(Number(sum((t) => t.pnl).toFixed(2))) })),
-        el('p', { class: 'ctl-muted', text: count(sum((t) => t.won)) + ' won · ' + count(sum((t) => t.lost)) + ' lost' })),
+        numbers('real', total('today'), { big: true }), numbers('paper', total('today_paper'), { big: true })),
       [...new Set(groups.map((g) => g.venue))].map((v) => {
         const list = groups.filter((g) => g.venue === v), acc = list.map((g) => g.status).find((s) => isNum(s.account_total)) || {};
         return el('div', { class: 'ctl-ses-venue' },
@@ -610,6 +634,7 @@
     const buttons = {
       running: () => [stopBtn(), btn('session', 'Start new session', 'btn-outline', newSession)],
       halted: () => [resumeBtn()],
+      paper: () => [],
       off: () => [],
       offline: () => [halt ? resumeBtn() : stopBtn()]        // a bot that doesn't report may still be betting
     };
@@ -625,24 +650,19 @@
         fact('Open bets', el('strong', { class: 'ctl-big', text: count(st.open_bets) })),
         fact('Next decision', ui.countdown)),
       el('div', { class: 'ctl-scores' },
-        score('This session', st.session, st.session && st.session.started ? 'since ' + when(st.session.started) +
+        score('This session', st.session, st.session_paper, st.session && st.session.started ? 'since ' + when(st.session.started) +
           (isNum(st.session.start_total) ? ', started with ' + usd(st.session.start_total) : '') : ''),
-        score('Today', st.today, 'since midnight in New York')),
+        score('Today', st.today, st.today_paper, 'since midnight in New York')),
       el('div', { class: 'ctl-actions' }, (buttons[st.state] || buttons.offline)()));
     if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
   const fact = (label, ...value) => el('div', {}, el('dt', { text: label }), el('dd', {}, value));
-  function score(title, s, sub) {
-    s = s || {};
+  function score(title, real, paper, sub) {
     // Akash 2026-12-20: "too much info and text on the web page, it should be cleaner and simpler interface". Each
-    // block: the sum, its % of the money staked, won and lost; since when it counts shows on hover.
+    // block: a line for real money and one for paper; since when it counts shows on hover.
     return el('div', { class: 'ctl-score', title: sub || null },
-      el('h3', { text: title }),
-      el('p', { class: 'ctl-score-main' },
-        el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }), ' ',
-        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes) || 'ctl-muted', text: pct(s.pct_on_stakes) }) : null),
-      el('p', { class: 'ctl-muted', text: count(s.won) + ' won · ' + count(s.lost) + ' lost' }));
+      el('h3', { text: title }), numbers('real', real, { big: true }), numbers('paper', paper, { big: true }));
   }
 
   // Once a second: the countdown, and how old the numbers are.
@@ -716,7 +736,7 @@
   // A labelled field. `path` is the API's name for it, so an error it answers finds its place.
   function field(path, label, control, { hint, cls } = {}) {
     const id = 'ctl-' + path.replace(/\W+/g, '-');
-    const isGroup = control.matches('.ctl-chips, .ctl-seg');
+    const isGroup = control.matches('.ctl-chips');
     const target = isGroup ? control : control.matches('input, select') ? control : control.querySelector('input, select');
     target.id = id;
     if (isGroup) { control.setAttribute('role', 'group'); control.setAttribute('aria-labelledby', id + '-label'); }
@@ -779,6 +799,29 @@
     return el('label', { class: 'ctl-switch' }, input, el('span', { class: 'ctl-track', 'aria-hidden': 'true' }),
       el('span', { class: hideLabel ? 'visually-hidden' : 'ctl-switch-label', text: label }));
   }
+  // A strategy's switch, in two steps: off, paper (blue),
+  // real money (green), and the next press switches it off. `was`: the row as the bots have it now.
+  function modeSwitch(r, was, paperOnly, set) {
+    const word = el('span', { class: 'ctl-tri-word' });
+    const btn = el('button', { class: 'ctl-tri', type: 'button', onclick: () => {
+      const now = state();
+      r.enabled = now !== 'real' && !(now === 'paper' && paperOnly);
+      // Switched off, a row keeps the mode it had: off, paper, real and off again is then no change to save.
+      r.mode = r.enabled ? (now === 'off' ? 'paper' : 'real') : was ? was.mode : r.mode;
+      look();
+      set();
+    } }, el('span', { class: 'ctl-tri-track', 'aria-hidden': 'true' }), word);
+    const state = () => (!r.enabled ? 'off' : r.mode === 'real' ? 'real' : 'paper');
+    const look = () => {
+      const now = state(), next = now === 'off' ? 'paper' : now === 'paper' && !paperOnly ? 'real money' : 'off';
+      btn.className = 'ctl-tri is-' + now;
+      word.textContent = now === 'off' ? 'Off' : MODES[now].word;
+      btn.setAttribute('aria-label', r.label + ': ' + (now === 'off' ? 'off' : MODES[now].title.split('.')[0].toLowerCase().replace('no money', 'on, paper')) + '. Press for ' + next + '.');
+      btn.title = 'Press for ' + next;
+    };
+    look();
+    return btn;
+  }
   const range = (lim, f = String) => (lim && isNum(lim.min) && isNum(lim.max) ? f(lim.min) + ' to ' + f(lim.max) : null);
 
   // 2. Strategies
@@ -794,16 +837,11 @@
     const card = el('article', { class: 'ctl-row', 'aria-label': r.label });
     const look = () => {
       card.classList.toggle('is-off', !r.enabled);
-      card.classList.toggle('is-real', r.mode === 'real');
-      card.classList.toggle('is-paper', r.mode !== 'real');
-      tag.textContent = r.mode === 'real' ? 'Real' : 'Paper';
-      tag.className = 'ctl-mode-tag ' + (r.mode === 'real' ? 'is-real' : 'is-paper');
+      card.classList.toggle('is-real', r.enabled && r.mode === 'real');
+      card.classList.toggle('is-paper', r.enabled && r.mode !== 'real');
     };
-    const tag = el('span', {});
-
-    const modes = el('div', { class: 'ctl-seg' }, [['real', 'Real money'], ['paper', 'Paper']].map(([v, text]) => el('label', { class: 'ctl-seg-' + v },
-      el('input', { type: 'radio', name: 'ctl-mode-' + i, value: v, checked: r.mode === v, onchange: () => { r.mode = v; look(); changed(at + 'mode'); } }),
-      el('span', { text }))));
+    const was = JSON.parse(p.base).strategies.find((x) => x.id === r.id);
+    const onOff = modeSwitch(r, was, known.paper_only, () => { look(); changed(at + 'mode'); });
 
     const timings = (known.timings || (lim.timing || []).map((t) => ({ value: t, label: t + ' s before the close' }))).slice();
     if (!timings.some((t) => t.value === r.timing)) timings.unshift({ value: r.timing, label: r.timing + ' s before the close' });
@@ -827,7 +865,7 @@
         onchange: (e) => pickCoins(c, e.target.checked)
       }), el('span', { text: c }))));
 
-    ui.rowStats[r.id] = el('p', { class: 'ctl-row-stats' });
+    ui.rowStats[r.id] = el('div', { class: 'ctl-row-stats' });
     const open = p.open || (p.open = new Set());
     const sumText = el('span', { class: 'ctl-more-text' });
     const summarize = () => {
@@ -844,15 +882,15 @@
     more.addEventListener('toggle', () => { if (more.open) open.add(r.id); else open.delete(r.id); });
     summarize();
     fill(card,
-      el('div', { class: 'ctl-row-head' },
-        el('div', { class: 'ctl-row-title' }, el('h3', {}, r.label, ' ', tag), twin ? buysWhen : null),
-        toggle(r.label + ' on', r.enabled, (on) => { r.enabled = on; look(); changed(at + 'enabled'); }, { hideLabel: true })),
+      el('div', { 'data-field': at + 'mode' },
+        el('div', { class: 'ctl-row-head' },
+          el('div', { class: 'ctl-row-title' }, el('h3', { text: r.label }), twin ? buysWhen : null), onOff),
+        el('p', { class: 'ctl-error', hidden: true })),
       ui.rowStats[r.id],
       more);
     more.append(
       known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       el('div', { class: 'ctl-details' },
-        field(at + 'mode', 'Bets with', modes, { cls: 'ctl-wide' }),
         field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; }), { hint: range(lim.shares) }),
         field(at + 'max_bets_per_session', 'Max bets per session', numberBox(at + 'max_bets_per_session', r.max_bets_per_session, lim.max_bets, (v) => { r.max_bets_per_session = v; }, { placeholder: 'No limit' })),
         field(at + 'timing', 'Buys', buys, { cls: 'ctl-half' }),
@@ -867,10 +905,7 @@
     for (const [id, box] of Object.entries(ui.rowStats || {})) {
       const s = list.find((x) => x.id === id);
       if (!s) { box.textContent = ''; continue; }
-      if (!s.bets) { fill(box, el('span', { class: 'ctl-muted', text: 'No bets yet' })); continue; }
-      fill(box, el('strong', { class: signClass(s.pnl), text: gain(s.pnl) }),
-        isNum(s.pct_on_stakes) ? el('span', { class: signClass(s.pct_on_stakes), text: ' ' + pct(s.pct_on_stakes) }) : '',
-        el('span', { class: 'ctl-muted', text: ' · ' + count(s.won) + ' won · ' + count(s.lost) + ' lost' + (s.open ? ' · ' + count(s.open) + ' open' : '') }));
+      fill(box, numbers('real', s.real), numbers('paper', s.paper));
     }
   }
 
@@ -1211,7 +1246,7 @@
           isNum(b.pnl) ? el('strong', { class: signClass(b.pnl), text: ' ' + gain(b.pnl) }) : null)),
       el('div', { class: 'ctl-li-sub' },
         el('span', { text: when(b.time) }), b.strategy_label ? el('span', { text: b.strategy_label }) : null,
-        b.mode === 'paper' ? el('span', { class: 'ctl-tag-paper', text: 'Paper' }) : null,
+        mine ? null : modeTag(b.mode === 'paper' ? 'paper' : 'real'),
         mine && b.note ? el('span', { text: b.note }) : null)), mine ? latest : null);
   }
   function renderAudit() {
