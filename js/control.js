@@ -356,7 +356,7 @@
     const a = await ask({
       title: 'Stop everything?', danger: true, ok: 'Stop all', busy: 'Stopping…',
       body: ['No new real-money bets on any tab until you resume them.', OPEN_BETS,
-        groups.some(isManual) ? 'The stops on your own bets sell nothing either.' : null],
+        groups.some(isManual) ? 'None of your own bets is sold for you either.' : null],
       run: () => { epoch++; return call('/api/v1/stop-all', { method: 'POST', timeout: COMMAND_MS }); }
     });
     if (!a.ok || wasSignedOut(a, 'NOTHING was stopped')) return;
@@ -401,8 +401,8 @@
   function stopGroup(g) {
     if (isManual(g)) {
       return command(g, 'stop', {
-        title: 'Switch off the stops on your bets?', ok: 'Switch off', danger: true, busy: 'Switching off…',
-        body: ['No bet of yours is sold at its stop until you switch them back on. Your bets and the stops you set stay as they are.']
+        title: 'Stop selling your bets for you?', ok: 'Stop selling', danger: true, busy: 'Switching off…',
+        body: ['No bet of yours is sold for you until you switch this back on. Your bets, stops and switches stay as they are.']
       });
     }
     const others = (known(g).stops_with || [g]).filter((x) => x !== g);
@@ -414,7 +414,7 @@
   function resumeGroup(g) {
     if (isManual(g)) {
       return command(g, 'resume', {
-        title: 'Switch the stops back on?', ok: 'Switch on', busy: 'Switching on…', focus: 'cancel',
+        title: 'Sell your bets for you again?', ok: 'Switch on', busy: 'Switching on…', focus: 'cancel',
         body: ['Each stop you set sells that bet again once it sells for the stop or less.']
       });
     }
@@ -445,7 +445,7 @@
       title: 'Turn everything on?', ok: 'Turn all on', busy: 'Starting…', focus: 'cancel',
       body: [
         'These go back to betting real money:',
-        el('ul', { class: 'ctl-changes' }, off.map((g) => el('li', { text: groupName(g.group) + (isManual(g) ? ': your stops sell again' : '') + (g.status.halt && g.status.halt.reason ? ' (stopped: ' + g.status.halt.reason + ')' : '') }))),
+        el('ul', { class: 'ctl-changes' }, off.map((g) => el('li', { text: groupName(g.group) + (isManual(g) ? ': sold for you again' : '') + (g.status.halt && g.status.halt.reason ? ' (stopped: ' + g.status.halt.reason + ')' : '') }))),
         off.some((g) => g.status.halt && g.status.halt.kind === 'error') ? alsoLine('One of them stopped on an error. Check the exchange’s app first: are the open bets and the balance what you expect?') : null,
         off.some((g) => g.status.halt && g.status.halt.kind === 'session_stop') ? 'Where a session’s limit was reached, a new session starts: its counters go back to zero.' : null
       ],
@@ -1139,7 +1139,10 @@
     ui.mempty = el('p', { class: 'ctl-muted' });
     ui.mrows = new Map();
     ui.mkeys = '';
-    fill(ui.manual, el('h2', { text: 'Your open bets' }), ui.mhead, ui.mempty, ui.mlist);
+    ui.mturn = el('div', { class: 'ctl-mb-turn', hidden: true });
+    ui.mturnKeys = null;
+    ui.mswitch = new Map();
+    fill(ui.manual, ui.mturn, el('h2', { text: 'Your open bets' }), ui.mhead, ui.mempty, ui.mlist);
     ui.bets = el('section', { class: 'ctl-section' });
     ui.audit = el('section', { class: 'ctl-section' });
     fill(ui.panel, ui.status, ui.manual, ui.bets, ui.audit);
@@ -1171,11 +1174,11 @@
     const btn = (key, text, cls, onclick) => el('button', { class: 'btn ' + cls, type: 'button', 'data-key': key, text, onclick });
     const armed = openBets(d).filter((r) => r.stop && ['watching', 'partly sold', 'off'].includes(r.stop.state)).length;
     fill(ui.status,
-      el('h2', { class: 'visually-hidden', text: 'Status of the stops on your bets' }),
+      el('h2', { class: 'visually-hidden', text: 'Status of the sales on your bets' }),
       ui.old,
       el('div', { class: 'ctl-state' }, ui.badge, halt && halt.since ? el('span', { class: 'ctl-muted', text: 'since ' + when(halt.since) }) : null),
       halt && halt.reason ? el('p', { class: 'ctl-reason' + (halt.kind === 'error' ? ' ctl-reason-error' : ''), text: halt.reason[0].toUpperCase() + halt.reason.slice(1) }) : null,
-      shared ? el('p', { class: 'ctl-warn', text: 'Every Polymarket bot is stopped, and with them your stops. Resume them on a Polymarket bots tab (or Turn all on) and your stops watch again.' }) : null,
+      shared ? el('p', { class: 'ctl-warn', text: 'Every Polymarket bot is stopped, so none of your bets is sold for you. Resume them on a Polymarket bots tab (or Turn all on) and your bets are watched again.' }) : null,
       st.note ? el('p', { class: st.state === 'offline' ? 'ctl-warn' : 'ctl-muted', text: st.note[0].toUpperCase() + st.note.slice(1) + (/[.!?]$/.test(st.note) ? '' : '.') }) : null,
       el('dl', { class: 'ctl-facts' },
         fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) })),
@@ -1183,8 +1186,8 @@
         fact('With a stop', el('strong', { class: 'ctl-big', text: count(armed) }))),
       el('p', { class: 'ctl-muted ctl-small', text: 'A stop sells the whole bet at the best bids, at least ' + cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under it.' }),
       el('div', { class: 'ctl-actions' },
-        st.state === 'halted' ? (shared ? null : btn('resume', 'Switch stops on', 'btn-primary', () => resumeGroup(current)))
-          : btn('stop', 'Switch stops off', 'ctl-btn-red', () => stopGroup(current))));
+        st.state === 'halted' ? (shared ? null : btn('resume', 'Sell for me again', 'btn-primary', () => resumeGroup(current)))
+          : btn('stop', 'Stop selling for me', 'ctl-btn-red', () => stopGroup(current))));
     if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
@@ -1196,6 +1199,43 @@
     const s = Math.round((Date.parse(iso) - Date.now()) / 1000);
     if (s <= 0) return 'ended';
     return (s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) + ' left';
+  }
+  // Sales the bot makes for him by itself: the title, the text and the switches all come from the API.
+  function renderTurn(d) {
+    const t = d.turn;
+    ui.mturn.hidden = !t;
+    if (!t) return;
+    const keys = t.switches.map((s) => s.key).join(' ');
+    if (ui.mturnKeys !== keys) {                 // once: a switch being pressed must not be drawn anew under his finger
+      ui.mturnKeys = keys;
+      ui.mswitch.clear();
+      fill(ui.mturn, el('h2', { text: t.title }), el('p', { class: 'ctl-muted', text: t.text }),
+        el('div', { class: 'ctl-mb-switches' }, t.switches.map((s) => {
+          const label = toggle(s.label, s.on, (on) => setTurn(s.key, on));
+          ui.mswitch.set(s.key, label.querySelector('input'));
+          return label;
+        })));
+    }
+    for (const s of t.switches) { const input = ui.mswitch.get(s.key); if (!input.disabled) input.checked = s.on; }
+  }
+  async function setTurn(key, on) {
+    const input = ui.mswitch.get(key), had = document.activeElement === input;
+    input.disabled = true;
+    try {
+      const r = await call('/api/v1/manual/turn', { method: 'POST', body: { key, on }, timeout: COMMAND_MS });
+      const g = Object.keys(panels).find((k) => isManual(k)), d = g && panels[g].data;
+      const s = d && d.turn && d.turn.switches.find((x) => x.key === key);
+      if (s) s.on = r.on;                        // until the next refresh brings it
+      input.checked = r.on;
+      notice('ok', r.message ? r.message[0].toUpperCase() + r.message.slice(1) + '.' : 'Done.');
+    } catch (e) {
+      input.checked = !on;
+      if (e.status !== 401) notice('error', (e.status ? e.message : NO_ANSWER) + (e.status ? ' Nothing was changed.' : ''));
+    } finally {
+      input.disabled = false;
+      if (had) input.focus({ preventScroll: true });
+    }
+    if (me) afterCommand();
   }
   function stopText(r, d) {
     const x = r.stop;
@@ -1243,16 +1283,18 @@
     row.set = el('button', { class: 'btn btn-primary', type: 'button', text: 'Set stop', onclick: () => setStop(row, key, row.input.value) });
     row.remove = el('button', { class: 'ctl-link', type: 'button', text: 'Remove stop', onclick: () => setStop(row, key, null) });
     row.state = el('p', { class: 'ctl-hint' });
+    row.turn = el('p', { class: 'ctl-hint' });
     row.li = el('li', { class: 'ctl-mb' },
       el('div', { class: 'ctl-li-main' }, row.title, el('span', { class: 'ctl-li-end' }, row.pnl)),
       row.sub,
       el('div', { class: 'ctl-mb-stop' }, el('span', { class: 'ctl-unit ctl-mb-box' }, row.input, el('span', { 'aria-hidden': 'true', text: '¢' })), row.set, row.remove),
-      row.state);
+      row.state, row.turn);
     return row;
   }
   function renderManual() {
     const p = panels[current], d = p.data;
     if (!ui.manual || !d) return;
+    renderTurn(d);
     const rows = openBets(d);
     ui.mhead.textContent = d.read_at ? 'Updated ' + ago(Date.now() - Date.parse(d.read_at)) : '';
     ui.mempty.textContent = rows.length ? '' : 'No bets of yours are open now.';
@@ -1271,6 +1313,8 @@
         r.title && r.title !== r.label && !r.coin ? el('span', { text: r.title }) : null);
       row.state.textContent = stopText(r, d);
       row.state.hidden = !row.state.textContent;
+      row.turn.textContent = r.turn_text || '';
+      row.turn.hidden = !r.turn_text;
       row.li.classList.toggle('has-stop', !!(r.stop && ['watching', 'partly sold'].includes(r.stop.state)));
       row.remove.hidden = !r.stop_set;
       row.set.textContent = r.stop_set ? 'Change stop' : 'Set stop';
@@ -1315,7 +1359,7 @@
     const p = panels[current], mine = isManual(current);
     const words = mine ? { filled: 'Sold', unfilled: 'No buyer' } : {};
     const bought = p.bets && (mine ? p.bets : p.bets.filter((b) => b.status === 'filled' || b.status === 'partial'));
-    longList(ui.bets, mine ? 'Sales at your stops' : 'Recent bets', bought, 8, p.betsError, mine ? 'No sales at a stop yet.' : 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
+    longList(ui.bets, mine ? 'Bets sold for you' : 'Recent bets', bought, 8, p.betsError, mine ? 'None yet.' : 'No bets yet.', (b) => el('li', { class: b.mode === 'paper' ? 'is-paper' : '' },
       el('div', { class: 'ctl-li-main' },
         el('span', {}, el('strong', { text: [b.coin, b.side].filter(Boolean).join(' ') || DASH }),
           ' ' + (b.shares ? count(b.shares) + ' at ' : 'at ') + cents(b.price)),

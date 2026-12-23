@@ -76,6 +76,8 @@
 .ctl-tab[aria-pressed="true"] { border-color: var(--accent); background: var(--card); color: var(--white); box-shadow: inset 0 -3px 0 var(--accent); }
 .ctl-venue-bots .ctl-tab { min-height: 50px; }
 .ctl-venue-bots .ctl-tab-name { font-size: 15px; }
+/* Five bots do not fit beside each other on a phone: three to a line */
+@media (max-width: 520px) { .ctl-venue-bots { flex-wrap: wrap; } .ctl-venue-bots .ctl-tab { flex: 1 0 28%; } }
 .ctl-main { margin-top: 18px; min-width: 0; }
 
 /* ── Cards and sections ── */
@@ -270,7 +272,11 @@
 .ctl-li-end { text-align: right; flex-shrink: 0; }
 .ctl-li-sub { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .ctl-list li.is-paper .ctl-li-main { color: var(--muted); }
-/* My bets: a stop box under each of his bets */
+/* My bets: what the bot sells for him, and a stop box under each of his bets */
+.ctl-mb-turn { margin-bottom: 28px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); }
+.ctl-mb-turn[hidden] { display: none; }
+.ctl .ctl-mb-turn h2 { margin: 0 0 6px; }
+.ctl-mb-switches { display: flex; flex-wrap: wrap; gap: 4px 32px; margin-top: 10px; }
 .ctl-mb.has-stop { border-left: 3px solid var(--accent); padding-left: 12px; }
 .ctl-mb-stop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .ctl-mb-box { flex: 0 0 auto; width: 8.5em; }
