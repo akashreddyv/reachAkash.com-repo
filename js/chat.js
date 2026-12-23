@@ -27,15 +27,14 @@
   // ── Fixed answers (HTML written here; visitor text never goes into them) ──
   const ANSWERS = {
     bot: "I'm Akash's assistant on this site: automatic answers, not Akash himself. Ask me anything, and whatever I can't answer I'll pass straight to his inbox.",
-    services: `Akash builds custom software, custom AI agents and websites, offers coaching on using AI in your own work, and makes custom 3D prints. By day he writes R&D and manufacturing test software, so he builds things that have to just work. ${a('/services', 'See the services')}, or tap <b>Message Akash</b> and tell him what you need.`,
+    services: `Akash builds custom software, websites, bots and AI agents, and makes custom 3D prints. By day he writes R&D and manufacturing test software, so he builds things that have to just work. ${a('/services', 'See the services')}, or tap <b>Message Akash</b> and tell him what you need.`,
     website: `Akash builds fast, mobile-friendly websites, from a one-page site to a full business site. This site is his own work: ${a('/projects/reachakash-website', 'here\'s how it\'s built')}. Tell him about your project with <b>Message Akash</b> and he'll send a quote. ${a('/services/website-development', 'Website development')}`,
     samples: `This site is Akash's own work, built from scratch (${a('/projects/reachakash-website', 'how it\'s built')}), and so is a ${a('/projects/logodesigns', '3D logo viewer')}. Everything is on the ${a('/projects', 'projects page')}.`,
     site: `This site is Akash's own work: plain HTML, CSS and JavaScript generated from one template, with an admin page he can use from his phone and forms that email him. ${a('/projects/reachakash-website', 'How it\'s built')}`,
     socials: `Akash is on ${a('https://www.linkedin.com/in/akashreddyv/', 'LinkedIn')}, ${a('https://github.com/akashreddyv', 'GitHub')}, ${a('https://www.instagram.com/ak.r48', 'Instagram')}, ${a('https://x.com/AkReddy48', 'X')} and ${a('https://www.youtube.com/@ak.r48', 'YouTube')}. Every profile is on the ${a('/socials', 'socials page')}.`,
     price: "Every project is priced on what it needs, so there's no fixed price list. Tell Akash what you have in mind (tap <b>Message Akash</b>) and he'll reply with a quote.",
-    ai: `Akash is an AI enthusiast: he builds custom AI agents that work with your documents and tools to take repeat tasks off your plate, and he offers AI coaching for people and teams. ${a('/services/ai-agents', 'Custom AI agents')}`,
+    ai: `Akash builds bots, chatbots, AI agents and automation: website chatbots, Telegram, Discord and Slack bots, bots that watch data for you, and agents that work with your documents and tools. ${a('/services/ai-services', 'AI services')} · ${a('/services/ai-agents', 'AI agents')}`,
     print: `Akash makes custom 3D prints in Metro Detroit (Detroit, Pontiac, Auburn Hills, Rochester Hills and nearby) and ships anywhere in the US: logo keychains, signs, gifts, models and parts, in up to four colours. He can design the model from a photo or sketch. ${a('/services/3d-printing', '3D printing')} · ${a('/projects/3d-designs', 'his 3D designs')}`,
-    coaching: `AI coaching with Akash is one-on-one or team sessions on using AI in your own work: better prompts, automating repeat tasks, and knowing where AI helps and where it doesn't. ${a('/services/ai-coaching', 'AI coaching')}`,
     referrals: `Akash shares his referral codes for credit cards, investing, payments, sending money to India, cash back, AI tools and sports picks: ${a('/referrals', 'all referral codes')}. Ask me about a company, like "Remitly" or "Chase".`,
     suggest: `Akash would love your idea! Type it here and I'll drop it in his suggestion box (anonymous unless you add your email). Or use the ${a('/suggestions', 'suggestion box page')}.`,
     direct: "Sure, type your message and I'll send it straight to Akash. He replies by email.",
@@ -63,8 +62,7 @@
     [/\b(this|the|your|his) (site|website|page) (is |was )?(built|made)\b|\b(built|made) with\b|\b(tech stack|source code)\b/, 'site'],
     [/\b(websites?|web ?sites?|web design|web dev\w*|landing pages?|online store|e-?commerce)\b/, 'website'],
     [/\b(3-?d|three-?d)\b|\b(print|printing|printed|printer|prints|keychains?|stl|filament)\b/, 'print'],
-    [/\b(coach|coaching|training|teach|workshop)\b/, 'coaching'],
-    [/\b(ai|agents?|automation|automate|chatbot|gpt|llm)\b/, 'ai'],
+    [/\b(ai|agents?|automation|automate|chatbots?|gpt|llm|telegram|discord|slack)\b|\bbots? for\b|\b(build|make|create) (me )?an? bot\b/, 'ai'],
     // Before referrals, whose "offers?" would otherwise catch "what services do you offer".
     [/\bservices?\b|\bwhat (do|can|does) (you|akash|he) (do|offer|build|make)\b/, 'services'],
     [/\b(referrals?|refer|promo|bonus|invite|codes?|coupons?|offers?|sign ?up)\b/, 'referrals'],

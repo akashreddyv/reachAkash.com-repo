@@ -1,7 +1,7 @@
 {
   "/": {
-    "date": "2026-12-15",
-    "hash": "c624a2ac414b"
+    "date": "2026-12-23",
+    "hash": "aeba370790b5"
   },
   "/bots": {
     "date": "2026-11-24",
@@ -20,12 +20,12 @@
     "hash": "c3da5a11a08c"
   },
   "/contact": {
-    "date": "2026-12-15",
-    "hash": "3c25cf608cd8"
+    "date": "2026-12-23",
+    "hash": "1b35cac02eae"
   },
   "/delivery": {
-    "date": "2026-12-01",
-    "hash": "d89abaf727d8"
+    "date": "2026-12-23",
+    "hash": "3706aac438e8"
   },
   "/gallery": {
     "date": "2026-11-14",
@@ -48,16 +48,16 @@
     "hash": "b1625dae765b"
   },
   "/personal": {
-    "date": "2026-12-15",
-    "hash": "c7e0ce42241d"
+    "date": "2026-12-23",
+    "hash": "71f7e201de7a"
   },
   "/privacy": {
     "date": "2026-11-29",
     "hash": "db32b7404998"
   },
   "/professional": {
-    "date": "2026-12-15",
-    "hash": "578b28cb455f"
+    "date": "2026-12-23",
+    "hash": "381908c8b773"
   },
   "/projects": {
     "date": "2026-12-15",
@@ -200,8 +200,8 @@
     "hash": "614918e761a2"
   },
   "/services": {
-    "date": "2026-12-15",
-    "hash": "6da07febadf0"
+    "date": "2026-12-23",
+    "hash": "44f8b3d85ae6"
   },
   "/services/3d-printing": {
     "date": "2026-12-15",
@@ -211,9 +211,9 @@
     "date": "2026-11-23",
     "hash": "7f9074148b94"
   },
-  "/services/ai-coaching": {
-    "date": "2026-11-23",
-    "hash": "410accd5c6ef"
+  "/services/ai-services": {
+    "date": "2026-12-23",
+    "hash": "c6f81e84218f"
   },
   "/services/custom-software": {
     "date": "2026-11-30",
@@ -224,15 +224,15 @@
     "hash": "d701c87b73b3"
   },
   "/socials": {
-    "date": "2026-12-15",
-    "hash": "f360d922fd52"
+    "date": "2026-12-23",
+    "hash": "17e96934dda6"
   },
   "/suggestions": {
     "date": "2026-11-29",
     "hash": "29d50fc58ec6"
   },
   "/terms": {
-    "date": "2026-12-01",
-    "hash": "0d2b44b49e8b"
+    "date": "2026-12-23",
+    "hash": "3371b25921ba"
   }
 }

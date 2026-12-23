@@ -130,7 +130,7 @@ const PERSON = {
   // The last three are his handles (GitHub and LinkedIn, Instagram and others, X).
   alternateName: ['Vurenuka Akash Reddy', 'Akash Reddy Vurenuka', 'V Akash Reddy', 'Reddy Akash', 'V Akash', 'Akash', 'AK', 'AK Reddy', 'Reach Akash', 'Reddy', 'akashreddyv', 'ak.r48', 'AkReddy48'],
   disambiguatingDescription: 'AI software developer in Detroit, Michigan, and founder of Reach Akash (reachakash.com)',
-  description: 'Akash Reddy (full name Vurenuka Akash Reddy, also known as V Akash Reddy and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA, originally from Hyderabad, India. Through Reach Akash he offers custom software, custom AI agents, AI coaching, website development and 3D printing.',
+  description: 'Akash Reddy (full name Vurenuka Akash Reddy, also known as V Akash Reddy and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA, originally from Hyderabad, India. Through Reach Akash he offers custom software, AI services (bots, chatbots and AI agents), website development and 3D printing.',
   mainEntityOfPage: url('/personal'),
   image: PHOTOS.map((p) => photoObject(p)),
   email: EMAIL,
@@ -156,7 +156,7 @@ const PERSON = {
   ],
   address: ADDRESS,
   sameAs: PROFILES.map(([, link]) => link),
-  knowsAbout: ['Software Development', 'AI Agents', 'AI Coaching', 'Website Development', 'Database Architecture', 'SQL Server', 'C#', '.NET Framework', 'LabVIEW', 'Industrial Test Automation', 'AI', 'Travel'],
+  knowsAbout: ['Software Development', 'AI Agents', 'Chatbots', 'Bots', 'AI Automation', 'Website Development', 'Database Architecture', 'SQL Server', 'C#', '.NET Framework', 'LabVIEW', 'Industrial Test Automation', 'AI', 'Travel'],
   brand: BRAND_REF
 };
 
@@ -177,8 +177,8 @@ const SERVICES = [
     'Fast, mobile-friendly websites built around what you need, from a one-page site to a full business website.'),
   service('ai-agents', 'Custom AI agents', 'AI agent development',
     'AI agents built around your work that use your documents and tools to handle repeat tasks.'),
-  service('ai-coaching', 'AI coaching', 'AI coaching',
-    'One-on-one or team coaching on using AI tools in your everyday work.'),
+  service('ai-services', 'AI services', 'AI development and automation',
+    'Bots, chatbots, AI agents and automation built around your work: website chatbots, Telegram, Discord and Slack bots, and data bots.'),
   // The places are the ones Akash named (Dec 15, 2026) plus the towns between them; the page says the same.
   { ...service('3d-printing', '3D printing', '3D printing service',
     'Custom 3D prints in PLA, in up to four colours: logo keychains, signs, nameplates, gifts, models and simple parts, designed from your file, photo or idea.'),
@@ -193,13 +193,13 @@ const BRAND = {
   ...BRAND_REF,
   alternateName: ['reachAkash', 'ReachAkash', 'reachAkash.com', 'Reach Akash by Akash Reddy'],
   logo: { '@type': 'ImageObject', url: url('/images/brand/reachakash-symbol.png'), width: 2400, height: 1681 },
-  description: 'Reach Akash is the studio of Akash Reddy in Detroit, Michigan: custom software, custom AI agents, AI coaching, website development and 3D printing.',
+  description: 'Reach Akash is the studio of Akash Reddy in Detroit, Michigan: custom software, AI services (bots, chatbots and AI agents), website development and 3D printing.',
   email: EMAIL,
   sameAs: [GOOGLE_PROFILE],
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', email: EMAIL, url: url('/contact') },
   address: ADDRESS,
   areaServed: DETROIT,
-  knowsAbout: ['Custom Software', 'AI Agents', 'AI Coaching', 'Website Development', '3D Printing', '3D Design'],
+  knowsAbout: ['Custom Software', 'AI Agents', 'Chatbots', 'Bots', 'AI Automation', 'Website Development', '3D Printing', '3D Design'],
   founder: PERSON_REF,
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
@@ -216,8 +216,8 @@ const SERVICE_PAGES = [
     'Website developer in Detroit, MI: Akash Reddy designs and builds fast, mobile-friendly websites, from one-page sites to full business websites.'],
   ['ai-agents', 'Custom AI agents', 'Custom AI Agents & Automation, Detroit | Akash Reddy',
     'Custom AI agents from Akash Reddy in Detroit, MI: agents that use your documents and tools to answer questions, draft replies and run workflows.'],
-  ['ai-coaching', 'AI coaching', 'AI Coaching for People & Teams, Detroit | Akash Reddy',
-    'AI coaching from Akash Reddy in Detroit, MI: one-on-one or team sessions on using ChatGPT, Claude and other AI tools in your everyday work.'],
+  ['ai-services', 'AI services', 'AI Services: Bots, Chatbots & Agents, Detroit | Akash Reddy',
+    'AI services from Akash Reddy in Detroit, MI: website chatbots, Telegram, Discord and Slack bots, AI agents and automation built around your work.'],
   ['3d-printing', '3D printing', '3D Printing Service in Metro Detroit | Akash Reddy',
     '3D printing in Detroit, Pontiac, Auburn Hills and Rochester Hills, MI, shipped across the US: logo keychains, signs, gifts and models in up to 4 colours.']
 ].map(([id, crumb, title, description]) => ({
@@ -254,7 +254,7 @@ const routes = [
   {
     slug: 'home', path: '/', out: 'index.html', source: 'pages/home.html', nav: 'home',
     title: 'Akash Reddy | AI Software & Website Developer, Detroit',
-    description: 'Akash Reddy, AI software and website developer in Detroit, MI: custom software, AI agents, AI coaching and websites. Projects, work history and contact.',
+    description: 'Akash Reddy, AI software and website developer in Detroit, MI: custom software, AI agents, bots and websites. Projects, work history and contact.',
     ogType: 'profile',
     // Kept short and name-only on purpose: this is the card people see when the link itself
     // is shared (iMessage, WhatsApp, Slack...). The job-title-rich text above is for search
@@ -329,6 +329,8 @@ const routes = [
   },
   { slug: 'about', path: '/about', out: 'about.html', redirectTo: '/personal' },
   // The old sample pages were removed; their addresses go to the projects page.
+  // AI coaching was taken off on Dec 23, 2026 (Akash); its old address forwards to AI services.
+  { slug: 'service-ai-coaching', path: '/services/ai-coaching', out: 'services/ai-coaching.html', redirectTo: '/services/ai-services' },
   { slug: 'samples', path: '/samples', out: 'samples.html', redirectTo: '/projects' },
   { slug: 'samples-test-dashboard', path: '/samples/test-dashboard', out: 'samples/test-dashboard.html', redirectTo: '/projects' },
 
@@ -593,17 +595,17 @@ const routes = [
     // faq: build.js adds FAQPage JSON-LD from the page's .faq-item blocks.
     slug: 'services', path: '/services', out: 'services.html', source: 'pages/services.html', nav: 'services', faq: true,
     title: 'Web Development & AI Services, Detroit | Akash Reddy',
-    description: 'Custom software, AI agents, AI coaching, websites and 3D printing in Detroit, MI from Akash Reddy at Reach Akash. Tell me what you need for a quote.',
+    description: 'Custom software, AI agents and bots, websites and 3D printing in Detroit, MI from Akash Reddy at Reach Akash. Tell me what you need for a quote.',
     ogType: 'website',
     ogTitle: 'Services from Akash Reddy, Detroit',
-    ogDesc: 'Custom software, custom AI agents, AI coaching, website development and 3D printing in Detroit, Michigan.',
+    ogDesc: 'Custom software, AI services (bots, chatbots and AI agents), website development and 3D printing in Detroit, Michigan.',
     jsonld: [
       {
         '@context': 'https://schema.org',
         '@type': 'WebPage',
         '@id': url('/services#webpage'),
         name: 'Services from Akash Reddy at Reach Akash',
-        description: 'Custom software, custom AI agents, AI coaching, website development and 3D printing in Detroit, Michigan.',
+        description: 'Custom software, AI services (bots, chatbots and AI agents), website development and 3D printing in Detroit, Michigan.',
         about: { '@id': url('/#brand') },
         author: PERSON_REF
       },
@@ -612,7 +614,7 @@ const routes = [
       crumbs(['Services', '/services'])
     ],
     sitemap: { changefreq: 'monthly', priority: '0.9' },
-    llms: 'Services from Akash Reddy at Reach Akash in Detroit, Michigan: custom software (including test data and workflow tools for teams that build and test hardware), custom AI agents, AI coaching (one-on-one or team) and website development (fast, mobile-friendly websites built around what each client needs). Each service has its own page under /services/. Contact: https://reachakash.com/contact'
+    llms: 'Services from Akash Reddy at Reach Akash in Detroit, Michigan: custom software (including test data and workflow tools for teams that build and test hardware), AI services (bots, chatbots, custom AI agents and automation), website development (fast, mobile-friendly websites built around what each client needs) and 3D printing (Metro Detroit, shipped across the US). Each service has its own page under /services/. Contact: https://reachakash.com/contact'
   },
   ...SERVICE_PAGES,
   {
@@ -725,7 +727,7 @@ const routes = [
 // llms.txt: a plain summary of the site for AI tools. Facts only, the same ones the pages show.
 const llms = {
   title: 'Akash Reddy',
-  summary: 'Akash Reddy (full name Vurenuka Akash Reddy; also known as V Akash Reddy, V Akash and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA. Originally from Hyderabad, India. Through Reach Akash (reachakash.com) he offers custom software, custom AI agents, AI coaching, website development and 3D printing in Detroit, Michigan.',
+  summary: 'Akash Reddy (full name Vurenuka Akash Reddy; also known as V Akash Reddy, V Akash and Reach Akash) is an AI software developer at Molex based in Detroit, MI, USA. Originally from Hyderabad, India. Through Reach Akash (reachakash.com) he offers custom software, AI services (bots, chatbots and AI agents), website development and 3D printing in Detroit, Michigan.',
   sections: [
     ['Identity', [
       'Name: Akash Reddy',
