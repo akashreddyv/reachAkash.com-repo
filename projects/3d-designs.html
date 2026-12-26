@@ -8,7 +8,9 @@
 <link rel="canonical" href="https://reachakash.com/projects/3d-designs">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!-- Tiles: logos open /projects/logodesigns; models open the viewer here (#car-e350 etc.).
-     Model files in /projects/3d/ come from tools/web_export.py in the 3-D-printmodels-repo. -->
+     Model files in /projects/3d/ come from tools/web_export.py in the 3-D-printmodels-repo.
+     An item with "pics" is shown as pictures instead of a 3D file (/projects/3d/<id>/<step>-<turn>.webp, step 0 = closed): it can be
+     turned and pulled apart, but there is no 3D file on the site to take. Made by models/audi-q7/7_website.py there. -->
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -27,7 +29,8 @@ header p{margin:0;color:#aaa}
 .tile .t{padding:12px 14px 14px}.tile b{display:block;font-size:17px}.tile small{color:#999;font-size:13px}
 #viewer{position:fixed;inset:0;background:#111114;display:none;z-index:10}
 #viewer.on{display:block}
-#c{width:100%;height:100%;display:block;touch-action:none}
+#c,#film{width:100%;height:100%;display:block;touch-action:none}#film,.film #c,#viewer.film .only3d{display:none}.film #film{display:block;cursor:grab}
+.legend{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 2px}.legend .sw{margin-top:4px}
 #bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #bar>*{pointer-events:auto}
 button{font:600 14px Montserrat,sans-serif;color:#eee;background:rgba(30,30,36,.9);border:1px solid #333;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
@@ -48,7 +51,7 @@ button:hover{border-color:#bbb}button:focus-visible{outline:2px solid #fff}
 body.shot #ask{display:none}
 #note{position:absolute;left:12px;bottom:10px;font-size:12px;color:#888;max-width:calc(100% - 24px)}
 body.shot #bar,body.shot #panel,body.shot #note{display:none}
-@media(max-width:600px){h1{font-size:32px}#panel{top:auto;bottom:80px;max-height:40%}#note{bottom:52px}}
+@media(max-width:600px){h1{font-size:32px}#panel{top:auto;bottom:116px;max-height:40%}#ask{bottom:44px}#note{bottom:8px;font-size:11px;line-height:1.3}}
 </style>
 </head>
 <body>
@@ -61,14 +64,14 @@ body.shot #bar,body.shot #panel,body.shot #note{display:none}
 <section class="cta"><div>Want custom 3D prints with your logo and design? See my <a href="/services/3d-printing">3D printing service</a> in Metro Detroit, or reach out at <a href="mailto:mail@reachAkash.com">mail@reachAkash.com</a></div></section>
 
 <div id="viewer" role="dialog" aria-label="3D viewer">
-  <canvas id="c"></canvas>
+  <canvas id="c"></canvas><canvas id="film" tabindex="0" aria-label="The model from all sides. Drag, or use the arrow keys, to turn it."></canvas>
   <div id="bar"><button id="close" type="button">← Back</button><span id="name"></span><button id="tog" type="button">Parts</button></div>
   <div id="panel">
     <h3>Pull apart</h3>
     <input type="range" id="ex" min="0" max="1" step="0.01" value="0" aria-label="Pull the parts apart">
     <div class="row"><button type="button" id="spin">Spin: off</button><button type="button" id="reset">Reset view</button></div>
     <h3>Parts</h3>
-    <div class="row"><button type="button" id="all">Show all</button><button type="button" id="none">Hide all</button></div>
+    <div class="row only3d"><button type="button" id="all">Show all</button><button type="button" id="none">Hide all</button></div>
     <div id="parts"></div>
   </div>
   <div id="msg"></div>
@@ -90,6 +93,9 @@ const ITEMS = [
   {id:'keychains', name:'Keychains', sub:'3D print · logo on top, QR codes underneath'},
   {id:'car-e350', name:'Mercedes E350 cabriolet, 1:20', sub:'3D print · body, doors, top, windows, wheels',
    note:'Redesigned by Akash Reddy: interior, colours and print-ready parts. Started from a model by Nieve5677 (CC BY 4.0).'},
+  {id:'audi-q7', name:'Audi Q7 2013, 1:22', sub:'3D print · my own car, 40 parts that go together without glue',
+   pics:{turns:[72,36,36,36,36,36], size:[1400,875], legend:[['#ededed','White: body, mirrors, front rings'],['#222226','Black: interior, grille, window frames, rails, wheels'],['#a9cbe0','Clear: windows, glass roof, headlights'],['#be0000','Red: tail lights']]},
+   note:'Redesigned for 3D printing by Akash Reddy: 40 parts, one colour each. Started from a model by Nieve5677 (CC BY 4.0).'},
   {id:'snow-pusher', name:'Snow pusher and ice scraper', sub:'3D print · handle in sections, printed joiners'},
   {id:'card-holder', name:'Card holder', sub:'3D print · base, frame and cover'},
   {id:'wallet', name:'Wallet with sliding lid', sub:'3D print · box and lid'},
@@ -130,12 +136,58 @@ function explode(k) {
   for (const p of parts) p.node.position.copy(p.home).addScaledVector(p.dir, k * size * .45);
 }
 
+// a model shown as pictures: turned by dragging, pulled apart by the slider
+const film = {it: null, cache: new Map(), turn: 0, zoom: 1, step: 0};
+film.count = () => film.it.pics.turns[film.step];
+film.load = (step, i) => {
+  const n = film.it.pics.turns[step], k = `${step}-${String(((i % n) + n) % n).padStart(2, '0')}`; let im = film.cache.get(k);
+  if (!im) { im = new Image(); im.decoding = 'async'; im.ready = new Promise(ok => { im.onload = () => { im.good = true; ok(); }; im.onerror = ok; }); im.src = `/projects/3d/${film.it.id}/${k}.webp`; film.cache.set(k, im); }
+  return im;
+};
+film.draw = () => {
+  if (!film.it) return; const c = $('film'), d = Math.min(devicePixelRatio, 2), w = c.clientWidth * d, h = c.clientHeight * d; if (!w) return;
+  const n = film.count(), im = film.load(film.step, Math.round(film.turn * n));
+  if (!im.good) { im.ready.then(film.draw); return; }                       // keeps the last picture until this one is here
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const [iw, ih] = film.it.pics.size, k = Math.min(w / iw, h / ih) * (w < h ? 1.08 : 1) * film.zoom, x = c.getContext('2d'), W = iw * k, H = ih * k, p = $('panel').getBoundingClientRect();
+  const X = (w - W) / 2, Y = w < h && p.height ? Math.max(56 * d, (56 * d + (p.top - c.getBoundingClientRect().top) * d - H) / 2) : (h - H) / 2;      // on a phone: in the free space above the panel
+  x.imageSmoothingQuality = 'high'; x.fillStyle = '#16161a'; x.fillRect(0, 0, w, h); x.drawImage(im, X, Y, W, H); $('msg').textContent = '';
+  if (Y > 0) x.drawImage(im, 0, 2, iw, 1, X, 0, W, Y + 1);                      // the background goes on to the edges
+  if (Y + H < h) x.drawImage(im, 0, ih - 3, iw, 1, X, Y + H - 1, W, h - Y - H + 1);
+  if (X > 0) { x.drawImage(im, 2, 0, 1, ih, 0, Y, X + 1, H); x.drawImage(im, iw - 3, 0, 1, ih, X + W - 1, Y, w - X - W + 1, H); }
+};
+film.fetch = async () => {                                                  // the rest in the background: near ones first, this pull-apart step before the others
+  const it = film.it, run = film.run = {}; const jobs = [], here = film.step;
+  for (const s of [here, ...it.pics.turns.keys()].filter((s, i, a) => a.indexOf(s) === i)) { const n = it.pics.turns[s], at = Math.round(film.turn * n); for (let j = 0; j <= n / 2; j++) if (s === here || j < 2) jobs.push([s, at + j], [s, at - j]); }
+  await Promise.all(Array.from({length: 5}, async () => { while (jobs.length && film.run === run && film.it === it) { const [s, i] = jobs.shift(); await film.load(s, i).ready; } }));
+};
+film.open = it => {
+  film.it = it; film.turn = .11; film.zoom = 1; film.step = 0; film.cache.clear(); $('viewer').classList.add('film');
+  $('parts').innerHTML = it.pics.legend.map(([c, t]) => `<div class="legend"><span class="sw" style="background:${c}"></span><span>${esc(t)}</span></div>`).join('');
+  film.draw(); film.fetch();
+};
+{
+  const c = $('film'), at = new Map(); let far = 0;
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); at.set(e.pointerId, [e.clientX, e.clientY]); ctl.autoRotate = false; $('spin').textContent = 'Spin: off'; };
+  c.onpointerup = c.onpointercancel = e => { at.delete(e.pointerId); far = 0; film.fetch(); };
+  c.onpointermove = e => {
+    const p = at.get(e.pointerId); if (!p) return; at.set(e.pointerId, [e.clientX, e.clientY]);
+    if (at.size === 1) film.turn = (film.turn - (e.clientX - p[0]) / Math.max(c.clientWidth, 500) * .9 + 1) % 1;
+    else { const [a, b] = [...at.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (far) film.zoom = Math.min(3, Math.max(1, film.zoom * d / far)); far = d; }
+    film.draw();
+  };
+  c.addEventListener('wheel', e => { e.preventDefault(); film.zoom = Math.min(3, Math.max(1, film.zoom * Math.exp(-e.deltaY * .0012))); film.draw(); }, {passive: false});
+  c.onkeydown = e => { const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (d) { film.turn = (film.turn + d / film.count() + 1) % 1; film.draw(); film.fetch(); e.preventDefault(); } };
+  new ResizeObserver(film.draw).observe(c);
+}
+
 async function open(id) {
   const it = ITEMS.find(i => i.id === id); if (!it) return close(true);
   $('viewer').classList.add('on'); live = true; fit();
   $('name').textContent = it.name; $('note').textContent = it.note || 'Drag to turn · scroll or pinch to zoom';
   $('msg').textContent = 'Loading…'; $('parts').innerHTML = ''; $('ex').value = 0;
   if (model) { scene.remove(model); model = null; }
+  film.it = null; $('viewer').classList.remove('film'); if (it.pics) return film.open(it);
   try {
     const g = await loader.loadAsync(`/projects/3d/${id}.glb`, e => { if (e.total) $('msg').textContent = `Loading… ${Math.round(e.loaded / e.total * 100)}%`; });
     if (location.hash.slice(1) !== id) return;
@@ -159,19 +211,26 @@ function close(fromHash) {
   if (!fromHash) history.pushState('', '', location.pathname + location.search);
 }
 
-$('ex').oninput = e => explode(+e.target.value);
+$('ex').oninput = e => {
+  if (!film.it) return explode(+e.target.value);
+  const s = Math.round(e.target.value * (film.it.pics.turns.length - 1)); if (s !== film.step) { film.step = s; film.draw(); clearTimeout(film.wait); film.wait = setTimeout(film.fetch, 250); }
+};
 $('parts').onchange = e => { const p = parts[e.target.dataset.i]; if (p) p.node.visible = e.target.checked; };
 $('all').onclick = () => { parts.forEach(p => p.node.visible = true); $('parts').querySelectorAll('input').forEach(i => i.checked = true); };
 $('none').onclick = () => { parts.forEach(p => p.node.visible = false); $('parts').querySelectorAll('input').forEach(i => i.checked = false); };
 $('spin').onclick = () => { ctl.autoRotate = !ctl.autoRotate; $('spin').textContent = 'Spin: ' + (ctl.autoRotate ? 'on' : 'off'); };
-$('reset').onclick = resetView;
-$('tog').onclick = () => $('panel').classList.toggle('hide');
+$('reset').onclick = () => { if (!film.it) return resetView(); film.turn = .11; film.zoom = 1; film.draw(); };
+$('tog').onclick = () => { $('panel').classList.toggle('hide'); film.draw(); };
 $('close').onclick = () => close(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && live) close(false); });
 const route = () => { const id = location.hash.slice(1); if (ITEMS.some(i => i.id === id)) open(id); else close(true); };
 addEventListener('hashchange', route); route();
 
-(function loop() { requestAnimationFrame(loop); if (!live) return; ctl.update(); renderer.render(scene, cam); })();
+(function loop() {
+  requestAnimationFrame(loop); if (!live) return;
+  if (film.it) { if (ctl.autoRotate) { film.turn = (film.turn + .0011) % 1; film.draw(); } return; }
+  ctl.update(); renderer.render(scene, cam);
+})();
 window.viewer3d = { explode, resetView };
 </script>
 </body>
