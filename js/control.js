@@ -920,6 +920,9 @@
     };
     const was = JSON.parse(p.base).strategies.find((x) => x.id === r.id);
     const onOff = modeSwitch(r, was, known.paper_only, () => { look(); changed(at + 'mode'); });
+    // A bot can bet a share of the account instead of a number of shares, until another number is typed.
+    const part = isNum(r.account_pct) ? r.account_pct + '% of the account a game' : null;
+    const byAccount = () => part && was && r.shares === was.shares;
 
     const timings = (known.timings || (lim.timing || []).map((t) => ({ value: t, label: t + ' s before the close' }))).slice();
     if (!timings.some((t) => t.value === r.timing)) timings.unshift({ value: r.timing, label: r.timing + ' s before the close' });
@@ -948,7 +951,7 @@
     const sumText = el('span', { class: 'ctl-more-text' });
     const summarize = () => {
       const t = timings.find((x) => x.value === r.timing);
-      sumText.textContent = [plural(r.shares, 'share'), t ? t.label.replace(/^(\d+) s before the close$/, '$1 s left') : null,
+      sumText.textContent = [byAccount() ? part : plural(r.shares, 'share'), t ? t.label.replace(/^(\d+) s before the close$/, '$1 s left') : null,
         (isNum(r.min_price) ? cents(r.min_price) + '–' : 'up to ') + cents(r.max_price),
         isNum(r.max_bets_per_session) ? 'max ' + plural(r.max_bets_per_session, 'bet') : null,
         r.coins.length ? r.coins.join(' ') : 'no ' + (known.coins_label || 'coins').toLowerCase()].filter(Boolean).join(' · ');
@@ -969,7 +972,8 @@
     more.append(
       known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       el('div', { class: 'ctl-details' },
-        field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; }), { hint: range(lim.shares) }),
+        field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; }),
+          { hint: part ? 'Not used: it bets ' + part + '. Type another number to use that instead.' : range(lim.shares) }),
         field(at + 'max_bets_per_session', 'Max bets per session', numberBox(at + 'max_bets_per_session', r.max_bets_per_session, lim.max_bets, (v) => { r.max_bets_per_session = v; }, { placeholder: 'No limit' })),
         field(at + 'timing', 'Buys', buys, { cls: 'ctl-half' }),
         field(at + 'min_price', 'Lowest price', numberBox(at + 'min_price', r.min_price, lim.price, (v) => { r.min_price = v; }, { inCents: true, placeholder: 'Any' })),
