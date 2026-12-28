@@ -152,7 +152,7 @@
     },
     {
       "termsUrl": "https://www.capitalone.com/credit-cards/lp/referrals/discover/dfs-terms-and-conditions",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/discover.png",
       "name": "Discover Card",
       "code": null,
@@ -165,7 +165,7 @@
       "forYou": "a $100 statement credit if you are approved and make a payment in your first 3 months",
       "id": "discover",
       "category": "credit-cards",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://robinhood.com/us/en/support/articles/invite-friends-pick-stock/",
@@ -201,7 +201,7 @@
     },
     {
       "termsUrl": "https://kalshi.com/tc/500",
-      "asOf": "2026-12-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/kalshi.png",
       "name": "Kalshi",
       "code": null,
@@ -214,11 +214,11 @@
       "forYou": "a $40 referral bonus in trading credit for new Kalshi users",
       "id": "kalshi",
       "category": "investing",
-      "lastVerified": "2026-12-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.cftc.gov/filings/orgrules/rules08102614982.pdf",
-      "asOf": "2026-12-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/polymarket.png",
       "name": "Polymarket",
       "code": "REACHAKASH",
@@ -231,11 +231,11 @@
       "forYou": "a $40 referral bonus in trading credit for new Polymarket US users after a qualifying deposit",
       "id": "polymarket",
       "category": "investing",
-      "lastVerified": "2026-12-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://help.betr.app/en/articles/9462096-betr-picks-terms-and-conditions",
-      "asOf": "2026-11-27",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/betr.png",
       "name": "Betr",
       "code": null,
@@ -248,7 +248,7 @@
       "forYou": "$50 in Betr Bucks after you deposit $20 and play $20 in cash entries",
       "id": "betr",
       "category": "sports-picks",
-      "lastVerified": "2026-11-27"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://cash.app/help/us/en-us/3136-referral-bonus",
@@ -268,7 +268,7 @@
     },
     {
       "termsUrl": "https://cred.club/terms",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/cred.png",
       "name": "CRED",
       "code": null,
@@ -281,11 +281,11 @@
       "forYou": "₹50 off any upcoming bill of ₹100 or more",
       "id": "cred",
       "category": "payments",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://cheq.one/legal/terms-and-conditions",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/cheq.png",
       "name": "CheQ",
       "code": null,
@@ -298,11 +298,11 @@
       "forYou": "up to ₹1,000 in referral rewards",
       "id": "cheq",
       "category": "payments",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.crobo.money/legal",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/crobo.png",
       "name": "Crobo",
       "code": "AKASHRRKV",
@@ -315,7 +315,7 @@
       "forYou": "a $40 referral bonus",
       "id": "crobo",
       "category": "send-money-to-india",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.remitly.com/us/en/india/fx-plus-discount-referral-promo-tnc",
@@ -336,7 +336,7 @@
     },
     {
       "termsUrl": "https://accounts.joinabound.com/terms-of-service#schedule-b",
-      "asOf": "2026-10-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/abound.png",
       "name": "Abound (Times of India)",
       "code": "ZGDA4I",
@@ -348,12 +348,12 @@
       "forYou": "$30 sign-up bonus on your first transfer, zero fees",
       "id": "abound",
       "category": "send-money-to-india",
-      "lastVerified": "2026-10-11",
+      "lastVerified": "2026-12-28",
       "note": "The Abound app shows the current reward and its conditions."
     },
     {
       "termsUrl": "https://mypursu.com/terms-and-conditions.html",
-      "asOf": "2026-10-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/mypursu.png",
       "name": "MyPursu",
       "code": "H8NOD",
@@ -365,12 +365,12 @@
       "forYou": "₹1,000 each once you complete KYC",
       "id": "mypursu",
       "category": "send-money-to-india",
-      "lastVerified": "2026-10-11",
+      "lastVerified": "2026-12-28",
       "note": "The reward is MyPursu wallet credit: it lasts 90 days and can’t be withdrawn as cash."
     },
     {
       "termsUrl": "https://unplex.money/terms/",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/unplex.png",
       "name": "Unplex",
       "code": "ZMWMJR",
@@ -383,11 +383,11 @@
       "forYou": "a $40 referral bonus on your second transfer",
       "id": "unplex",
       "category": "send-money-to-india",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.rakuten.com/help/article/referral-program-terms",
-      "asOf": "2026-10-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/rakuten.png",
       "name": "Rakuten",
       "code": null,
@@ -399,11 +399,11 @@
       "forYou": "a $50 bonus when you spend $50 through Rakuten within 90 days of joining",
       "id": "rakuten",
       "category": "shopping",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.topcashback.com/referrals/terms/",
-      "asOf": "2026-10-12",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/topcashback.png",
       "name": "TopCashback",
       "code": null,
@@ -416,11 +416,11 @@
       "forYou": "cash back when you shop at thousands of stores through TopCashback",
       "id": "topcashback",
       "category": "shopping",
-      "lastVerified": "2026-10-12"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.upside.com/data-and-security/terms",
-      "asOf": "2026-10-12",
+      "asOf": "2026-12-28",
       "_why": "Upside's Terms of Service ban sharing the referral code or link on a website. Published anyway at Akash's instruction, accepting that Upside could close the referral account over it.",
       "logo": "/images/referrals/upside.png",
       "name": "Upside",
@@ -433,11 +433,11 @@
       "forYou": "$15 extra cash back on your first purchase",
       "id": "upside",
       "category": "shopping",
-      "lastVerified": "2026-10-12"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://cashkaro.com/terms-conditions",
-      "asOf": "2026-10-24",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/cashkaro.png",
       "name": "CashKaro",
       "code": null,
@@ -450,7 +450,7 @@
       "forYou": "up to ₹1,000 in referral rewards, plus cash back when you shop at Indian stores through CashKaro",
       "id": "cashkaro",
       "category": "shopping",
-      "lastVerified": "2026-10-24"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.anthropic.com/legal/consumer-terms",
