@@ -210,6 +210,7 @@ function renderPage(route) {
     ctaPrimaryHref: escAttr(cta.href),
     referralJump: referrals.renderJump(REF.groups),
     referralSections: referrals.renderSections(REF.groups),
+    referralHome: referrals.renderHome(REF.groups),
     photoGallery,
     homeTagline: escAttr(SITE.homeTagline.trim()),
     personalBio: escAttr(SITE.personalBio.trim()),

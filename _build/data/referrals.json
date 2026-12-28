@@ -75,7 +75,7 @@
   "entries": [
     {
       "termsUrl": "https://creditcards.chase.com/refer-a-friend",
-      "asOf": "2026-10-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/chase.png",
       "name": "Chase Sapphire Reserve / Sapphire Preferred",
       "code": null,
@@ -84,10 +84,11 @@
       "url": "https://www.referyourchasecard.com/19y/R0FSK11OKU",
       "headline": "up to 100,000 bonus points",
       "region": "US",
-      "forYou": "100,000 bonus points with Sapphire Reserve or 75,000 with Sapphire Preferred if approved",
+      "forYou": "100,000 bonus points with Sapphire Reserve after you spend $6,000 in the first 3 months, or 75,000 with Sapphire Preferred after you spend $5,000 in the first 3 months, if approved",
       "id": "chase-sapphire",
       "category": "credit-cards",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28",
+      "note": "Annual fee: $795 for Sapphire Reserve, $95 for Sapphire Preferred."
     },
     {
       "termsUrl": "https://creditcards.chase.com/refer-a-friend",
@@ -98,14 +99,16 @@
       "publish": true,
       "url": "https://www.referyourchasecard.com/18s/56SJR2ZZQK",
       "region": "US",
-      "forYou": "a cash back card; the current welcome offer is on the application page",
+      "forYou": "a $200 bonus after you spend $500 in the first 3 months, with no annual fee",
       "id": "chase-freedom",
       "category": "credit-cards",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28",
+      "headline": "$200 bonus",
+      "asOf": "2026-12-28"
     },
     {
       "termsUrl": "https://www.bilt.com/terms/card-referral",
-      "asOf": "2026-10-12",
+      "asOf": "2026-12-28",
       "_why": "Bilt Card Referral Program Terms (Mar 30, 2026), section 6 bans mass public distribution of the link, which this page is. Published anyway at Akash's instruction, accepting that Bilt could close the referral account over it.",
       "logo": "/images/referrals/bilt.png",
       "name": "Bilt Card",
@@ -117,7 +120,7 @@
       "forYou": "see Bilt's current offer",
       "id": "bilt",
       "category": "credit-cards",
-      "lastVerified": "2026-10-12"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.americanexpress.com/en-us/referral",
@@ -131,7 +134,7 @@
       "forYou": "see American Express's current offer on the referral page",
       "id": "amex-blue-cash-everyday",
       "category": "credit-cards",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.americanexpress.com/en-us/referral",
@@ -145,7 +148,7 @@
       "forYou": "see American Express's current offer on the referral page",
       "id": "amex-delta-skymiles-blue",
       "category": "credit-cards",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://www.capitalone.com/credit-cards/lp/referrals/discover/dfs-terms-and-conditions",
@@ -172,12 +175,14 @@
       "iGet": null,
       "publish": true,
       "url": "https://join.robinhood.com/akashrv-3b29f4",
-      "headline": "free stock when you sign up",
+      "headline": "free stock worth $5 to $200",
       "region": "US",
-      "forYou": "a free stock reward when you sign up",
+      "forYou": "a free stock worth $5 to $200 once you sign up and link a bank account",
       "id": "robinhood",
       "category": "investing",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28",
+      "note": "The stock is picked at random and most rewards are at the low end; Robinhood’s terms have the odds.",
+      "asOf": "2026-12-28"
     },
     {
       "termsUrl": "https://www.kraken.com/legal/referrals",
@@ -192,7 +197,7 @@
       "forYou": "sign-up rewards for both of us; see Kraken's terms",
       "id": "kraken",
       "category": "investing",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://kalshi.com/tc/500",
@@ -247,7 +252,7 @@
     },
     {
       "termsUrl": "https://cash.app/help/us/en-us/3136-referral-bonus",
-      "asOf": "2026-10-11",
+      "asOf": "2026-12-28",
       "logo": "/images/referrals/cashapp.png",
       "name": "Cash App",
       "code": "DLC673L",
@@ -256,10 +261,10 @@
       "url": "https://cash.app/refer/DLC673L",
       "headline": "$5 when you send $5",
       "region": "US",
-      "forYou": "$5 when you send $5 or more; terms apply",
+      "forYou": "$5 when you sign up with the code and send $5 or more within 14 days",
       "id": "cash-app",
       "category": "payments",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     },
     {
       "termsUrl": "https://cred.club/terms",
@@ -296,55 +301,6 @@
       "lastVerified": "2026-10-24"
     },
     {
-      "termsUrl": "https://www.remitly.com/us/en/india/fx-plus-discount-referral-promo-tnc",
-      "asOf": "2026-10-24",
-      "logo": "/images/referrals/remitly.png",
-      "name": "Remitly",
-      "code": null,
-      "iGet": "$25 when your first transfer goes through",
-      "publish": true,
-      "url": "https://www.remitly.com/r/2mhx0gv6",
-      "note": "Remitly promises on-time delivery or a refund of your fees. Terms apply.",
-      "headline": "$10 off your first transfer",
-      "region": "US to India",
-      "forYou": "$10 off, no fees and a special exchange rate on your first transfer of $300 or more",
-      "id": "remitly",
-      "category": "send-money-to-india",
-      "lastVerified": "2026-10-24"
-    },
-    {
-      "termsUrl": "https://accounts.joinabound.com/tnc",
-      "asOf": "2026-10-11",
-      "logo": "/images/referrals/abound.png",
-      "name": "Abound (Times of India)",
-      "code": "ZGDA4I",
-      "iGet": null,
-      "publish": true,
-      "url": "https://ddl.joinabound.com/Iiw9/jypoloim",
-      "headline": "$30 sign-up bonus",
-      "region": "US to India",
-      "forYou": "$30 sign-up bonus on your first transfer, zero fees",
-      "id": "abound",
-      "category": "send-money-to-india",
-      "lastVerified": "2026-10-11"
-    },
-    {
-      "termsUrl": "https://mypursu.com/terms-and-conditions.html",
-      "asOf": "2026-10-11",
-      "logo": "/images/referrals/mypursu.png",
-      "name": "MyPursu",
-      "code": "H8NOD",
-      "iGet": null,
-      "publish": true,
-      "url": "https://www.mypursu.com/app/referral?referredBy=H8NOD",
-      "headline": "₹1,000 each after KYC",
-      "region": "India",
-      "forYou": "₹1,000 each once you complete KYC",
-      "id": "mypursu",
-      "category": "send-money-to-india",
-      "lastVerified": "2026-10-11"
-    },
-    {
       "termsUrl": "https://www.crobo.money/legal",
       "asOf": "2026-10-24",
       "logo": "/images/referrals/crobo.png",
@@ -360,6 +316,57 @@
       "id": "crobo",
       "category": "send-money-to-india",
       "lastVerified": "2026-10-24"
+    },
+    {
+      "termsUrl": "https://www.remitly.com/us/en/india/fx-plus-discount-referral-promo-tnc",
+      "asOf": "2026-12-28",
+      "logo": "/images/referrals/remitly.png",
+      "name": "Remitly",
+      "code": null,
+      "iGet": "$25 when your first transfer goes through",
+      "publish": true,
+      "url": "https://www.remitly.com/r/2mhx0gv6",
+      "note": "For first-time Remitly customers. Remitly promises on-time delivery or a refund of your fees. Terms apply.",
+      "headline": "$10 off your first transfer",
+      "region": "US to India",
+      "forYou": "$10 off, no fees and a special exchange rate on your first transfer of $300 or more",
+      "id": "remitly",
+      "category": "send-money-to-india",
+      "lastVerified": "2026-12-28"
+    },
+    {
+      "termsUrl": "https://accounts.joinabound.com/terms-of-service#schedule-b",
+      "asOf": "2026-10-11",
+      "logo": "/images/referrals/abound.png",
+      "name": "Abound (Times of India)",
+      "code": "ZGDA4I",
+      "iGet": null,
+      "publish": true,
+      "url": "https://ddl.joinabound.com/Iiw9/jypoloim",
+      "headline": "$30 sign-up bonus",
+      "region": "US to India",
+      "forYou": "$30 sign-up bonus on your first transfer, zero fees",
+      "id": "abound",
+      "category": "send-money-to-india",
+      "lastVerified": "2026-10-11",
+      "note": "The Abound app shows the current reward and its conditions."
+    },
+    {
+      "termsUrl": "https://mypursu.com/terms-and-conditions.html",
+      "asOf": "2026-10-11",
+      "logo": "/images/referrals/mypursu.png",
+      "name": "MyPursu",
+      "code": "H8NOD",
+      "iGet": null,
+      "publish": true,
+      "url": "https://www.mypursu.com/app/referral?referredBy=H8NOD",
+      "headline": "₹1,000 each after KYC",
+      "region": "India",
+      "forYou": "₹1,000 each once you complete KYC",
+      "id": "mypursu",
+      "category": "send-money-to-india",
+      "lastVerified": "2026-10-11",
+      "note": "The reward is MyPursu wallet credit: it lasts 90 days and can’t be withdrawn as cash."
     },
     {
       "termsUrl": "https://unplex.money/terms/",
@@ -403,7 +410,7 @@
       "iGet": "$40 once you have earned $10 in cash back within 365 days of joining",
       "publish": true,
       "url": "https://www.topcashback.com/ref/Member946084224034/?source=App-iOS-TAFPage",
-      "note": "There's no sign-up bonus for you with this link; I get $10 once you've earned $10 in cash back.",
+      "note": "There’s no sign-up bonus for you with this link; I get $40 once you’ve earned $10 in cash back.",
       "headline": "$40 Bonus Cashback",
       "region": "US",
       "forYou": "cash back when you shop at thousands of stores through TopCashback",
@@ -457,7 +464,7 @@
       "forYou": "see the current offer on the invite page",
       "id": "claude",
       "category": "ai-tools",
-      "lastVerified": "2026-10-11"
+      "lastVerified": "2026-12-28"
     }
   ]
 }

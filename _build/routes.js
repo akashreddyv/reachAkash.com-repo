@@ -569,7 +569,7 @@ const routes = [
   {
     slug: 'referrals', path: '/referrals', out: 'referrals.html', source: 'pages/referrals.html', nav: 'referrals',
     title: `Referral Codes & Sign-Up Bonuses (${REFERRALS_MONTH}) | Akash Reddy`,
-    description: `Referral codes and sign-up links for Chase, Amex, Robinhood, Remitly, Abound, CRED, Rakuten and more, checked ${REFERRALS_MONTH}. Akash Reddy earns a reward.`,
+    description: `Referral codes for Crobo, Polymarket, Kalshi, Chase, Amex, Robinhood, Remitly, Rakuten and more, checked ${REFERRALS_MONTH}. Akash Reddy earns a reward.`,
     ogType: 'website',
     ogTitle: 'Referral codes & sign-up bonuses | Akash Reddy',
     ogDesc: 'All of Akash Reddy’s referral codes and links in one place, with official terms. He earns a reward when you sign up through them.',

@@ -130,6 +130,55 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  // ── Referral codes: search box on /referrals ─────────────────────
+  // Filters the cards by name, code, category, country and offer (each
+  // card's data-search, from _build/referrals.js); every word typed has
+  // to start a word there, so "us" finds US offers, not "bonus".
+  // /referrals?q=india opens with that search. The address isn't changed
+  // while typing: Cloudflare Web Analytics would count each change as a
+  // page view.
+  const refSearch = document.querySelector('.ref-search');
+  if (refSearch) {
+    const input = refSearch.querySelector('input');
+    const status = document.getElementById('ref-search-status');
+    const none = document.getElementById('ref-search-none');
+    const jump = document.querySelector('.ref-jump');
+    const cards = Array.prototype.slice.call(document.querySelectorAll('.ref-card[data-search]'));
+    const sections = Array.prototype.slice.call(document.querySelectorAll('.referrals-page .ref-section'));
+    // Lower case, no accents, split at anything but letters, digits, $ and ₹; "$40" also counts as "40".
+    const words = function (s) {
+      const out = [];
+      s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}$₹]+/u).forEach(function (w) {
+        if (!w) return;
+        out.push(w);
+        const bare = w.replace(/^[$₹]+/, '');
+        if (bare && bare !== w) out.push(bare);
+      });
+      return out;
+    };
+    const index = cards.map(function (c) { return words(c.getAttribute('data-search')); });
+    const filter = function () {
+      const typed = words(input.value);
+      let shown = 0;
+      cards.forEach(function (c, i) {
+        const hit = typed.every(function (w) {
+          return index[i].some(function (t) { return t.indexOf(w) === 0; });
+        });
+        c.hidden = !hit;
+        if (hit) shown++;
+      });
+      sections.forEach(function (s) { s.hidden = !s.querySelector('.ref-card:not([hidden])'); });
+      if (jump) jump.hidden = typed.length > 0;
+      if (none) none.hidden = shown > 0;
+      status.textContent = !typed.length ? '' : shown === 1 ? '1 offer matches' : (shown || 'No') + ' offers match';
+    };
+    refSearch.hidden = false;                              // hidden without JS
+    refSearch.addEventListener('submit', function (ev) { ev.preventDefault(); input.blur(); });
+    input.addEventListener('input', filter);
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) { input.value = q; filter(); }
+  }
+
   // ── Contact Form ────────────────────────────────────────────────
   const form = document.getElementById('contact-form');
 

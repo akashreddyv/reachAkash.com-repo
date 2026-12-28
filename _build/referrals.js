@@ -25,6 +25,8 @@ const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/[.;]?$/,
 const clause = (s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/[.;]\s*$/, '');
 const pagePath = (id) => `/referrals/${id}`;
 const kind = (e) => (e.code ? 'code' : 'link');
+// "Abound", not "Abound (Times of India)", where space is short.
+const shortName = (name) => name.replace(/\s*\([^)]*\)$/, '');
 
 // The first candidate that fits, else the last one cut at a word.
 function fit(candidates, max) {
@@ -113,12 +115,29 @@ function load(json, today) {
   return { groups, live, updated, warnings };
 }
 
+// Words people type for each category that its label doesn't contain (the search box on /referrals).
+const SEARCH_WORDS = {
+  'credit-cards': 'credit card bank',
+  investing: 'invest stocks crypto bitcoin prediction markets',
+  payments: 'pay bills upi',
+  'send-money-to-india': 'remittance money transfer nri inr rupees',
+  shopping: 'cashback shop deals',
+  'ai-tools': 'ai chatbot',
+  'sports-picks': 'sports betting fantasy dfs'
+};
+// Everything a card can be found by: name, code, category, where, what you get.
+function searchText(e, label) {
+  return [e.name, e.code, label, SEARCH_WORDS[e.category], e.region, e.forYou, e.headline, e.note]
+    .filter(Boolean).join(' ').toLowerCase().replace(/\s+/g, ' ');
+}
+
 // link: the company name links to the offer's own page (on /referrals and the category pages).
-function card(e, { link = false } = {}) {
+// search: the category label, to make the card findable by the search box (/referrals only).
+function card(e, { link = false, search = null } = {}) {
   const name = esc(e.name);
   const hidden = `<span class="visually-hidden"> for ${name}</span>`;
   const lines = [
-    `      <article class="ref-card" id="${e.id}" aria-labelledby="${e.id}-name">`,
+    `      <article class="ref-card" id="${e.id}" aria-labelledby="${e.id}-name"${search ? ` data-search="${esc(searchText(e, search))}"` : ''}>`,
     '        <div class="ref-card-head">',
     // In lists the name beside the logo says it all (empty alt); on an offer's own page the logo gets a name for image search.
     e.logo ? `          <img class="ref-logo" src="${e.logo}" alt="${link ? '' : `${name} logo`}" width="44" height="44" loading="lazy" decoding="async">` : null,
@@ -167,10 +186,28 @@ function renderSections(groups) {
     `      <a class="ref-section-more" href="${pagePath(g.id)}">Compare side by side<span class="visually-hidden">: ${esc(g.label)}</span></a>`,
     '    </div>',
     '    <div class="ref-grid">',
-    g.entries.map((e) => card(e, { link: true })).join('\n'),
+    g.entries.map((e) => card(e, { link: true, search: g.label })).join('\n'),
     '    </div>',
     '  </section>'
   ].join('\n')).join('\n\n');
+}
+
+// Home page: every offer by name, a line per category, each linking to its own page.
+function renderHome(groups) {
+  const count = groups.reduce((n, g) => n + g.entries.length, 0);
+  return [
+    '      <section class="home-refs" aria-labelledby="home-refs-title">',
+    '        <div class="home-refs-text">',
+    '          <h2 class="home-ideas-title" id="home-refs-title">Referral codes &amp; sign-up bonuses</h2>',
+    '          <p>My codes and links, each with its own page and steps. You get the sign-up bonus, I get a referral reward.</p>',
+    '        </div>',
+    '        <ul class="home-refs-list">',
+    ...groups.map((g) => `          <li><a class="home-refs-cat" href="${pagePath(g.id)}">${esc(g.label)}</a> <span>` +
+      g.entries.map((e) => `<a href="${pagePath(e.id)}">${esc(shortName(e.name))}</a>`).join('<span aria-hidden="true"> · </span>') + '</span></li>'),
+    '        </ul>',
+    `        <a class="btn btn-outline" href="/referrals">All ${count} referral codes</a>`,
+    '      </section>'
+  ].join('\n');
 }
 
 // ── Pages per offer and per category ──────────────────────────────
@@ -226,10 +263,22 @@ function offerPage(e, loaded, origin) {
   const asOf = e.asOf ? `, as of ${human(e.asOf)}` : '';
   const when = monthYear(e.asOf || e.lastVerified);
   const base = `${e.name} Referral ${k === 'code' ? 'Code' : 'Link'}`;
+  // The code itself goes in the title (short name, "Abound" not "Abound (Times of India)"),
+  // so a search result shows it and a search for the code finds the page.
+  const coded = e.code ? `${shortName(e.name)} Referral Code ${e.code}` : null;
+  // Two cards on one page ("Chase Freedom Unlimited / Freedom Flex"): the first name, so the bonus still fits.
+  const first = e.name.includes(' / ') ? e.name.split(' / ')[0] : null;
 
   const title = fit([
+    coded && e.headline && `${coded}: ${e.headline} (${when})`,
+    coded && e.headline && `${coded}: ${e.headline}`,
+    coded && `${coded} (${when})`,
+    coded,
     e.headline && `${base}: ${e.headline} (${when})`,
     e.headline && `${base}: ${e.headline}`,
+    first && e.headline && `${first} Referral ${k === 'code' ? 'Code' : 'Link'}: ${e.headline} (${when})`,
+    first && e.headline && `${first} Referral ${k === 'code' ? 'Code' : 'Link'}: ${e.headline}`,
+    first && e.headline && `${first} Referral: ${e.headline}`,
     `${base} (${when}) | Akash Reddy`,
     `${base} (${when})`,
     base
@@ -489,4 +538,4 @@ function llmsCategories(loaded, origin) {
   return loaded.groups.map((g) => `[${g.label} referral codes](${origin}${pagePath(g.id)}): ${g.entries.map((e) => e.name).join(', ')}`);
 }
 
-module.exports = { load, renderJump, renderSections, renderJson, llmsLines, llmsCategories, pages, itemList };
+module.exports = { load, renderJump, renderSections, renderHome, renderJson, llmsLines, llmsCategories, pages, itemList };

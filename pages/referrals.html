@@ -7,9 +7,18 @@
     <p class="page-subtitle">Akash Reddy's referral codes for credit cards, investing, payments, sending money to India, cash back, AI tools and sports picks, in one place. You get the sign-up bonus, I get a referral reward. Tap a name for its own page with the steps.</p>
   </div>
 
+  <!-- Search box: filters the cards below (js/main.js). Hidden without JS, when the jump links do the job. -->
+  <form class="ref-search" role="search" action="/referrals" method="get" hidden>
+    <label class="ref-search-label" for="ref-search-input">Find a referral code</label>
+    <input class="ref-search-input" id="ref-search-input" name="q" type="search" placeholder="Company, code or country, like Crobo or India" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="ref-search-status">
+    <p class="ref-search-status" id="ref-search-status" aria-live="polite"></p>
+  </form>
+
 {{referralJump}}
 
 {{referralSections}}
+
+  <p class="ref-search-none" id="ref-search-none" hidden>Nothing matches that. Try a company name, a code, or a country like US or India, or <a href="/referrals">see them all</a>.</p>
 
   <p class="visually-hidden" id="copy-status" aria-live="polite"></p>
 

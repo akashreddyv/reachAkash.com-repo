@@ -1,7 +1,7 @@
 {
   "/": {
-    "date": "2026-12-23",
-    "hash": "aeba370790b5"
+    "date": "2026-12-28",
+    "hash": "8a9a134d0da0"
   },
   "/bots": {
     "date": "2026-11-24",
@@ -68,132 +68,132 @@
     "hash": "8a758757f9f5"
   },
   "/referrals": {
-    "date": "2026-12-15",
-    "hash": "9814f1d58193"
+    "date": "2026-12-28",
+    "hash": "0f20fa413e77"
   },
   "/referrals/abound": {
-    "date": "2026-12-11",
-    "hash": "48eb946a77f7"
+    "date": "2026-12-28",
+    "hash": "816c281eb2af"
   },
   "/referrals/ai-tools": {
-    "date": "2026-11-28",
-    "hash": "deea6e13b3a9"
+    "date": "2026-12-28",
+    "hash": "453dd903c411"
   },
   "/referrals/amex-blue-cash-everyday": {
-    "date": "2026-12-11",
-    "hash": "9dbf5e61b5a4"
+    "date": "2026-12-28",
+    "hash": "59961b41b6d6"
   },
   "/referrals/amex-delta-skymiles-blue": {
-    "date": "2026-12-11",
-    "hash": "afb3f9b10285"
+    "date": "2026-12-28",
+    "hash": "2338af3db2c8"
   },
   "/referrals/betr": {
     "date": "2026-12-15",
     "hash": "33ae83094c36"
   },
   "/referrals/bilt": {
-    "date": "2026-12-11",
-    "hash": "d6ce927e8b52"
+    "date": "2026-12-28",
+    "hash": "aaf99fda0239"
   },
   "/referrals/cash-app": {
-    "date": "2026-12-11",
-    "hash": "6919c1c4df2b"
+    "date": "2026-12-28",
+    "hash": "dd6d38589fae"
   },
   "/referrals/cashkaro": {
     "date": "2026-12-11",
     "hash": "d45f2866e5f9"
   },
   "/referrals/chase-freedom": {
-    "date": "2026-12-11",
-    "hash": "d5686056e21b"
+    "date": "2026-12-28",
+    "hash": "d2622d1e1c83"
   },
   "/referrals/chase-sapphire": {
-    "date": "2026-12-11",
-    "hash": "ba60c6f2a735"
+    "date": "2026-12-28",
+    "hash": "929aca6be02f"
   },
   "/referrals/cheq": {
-    "date": "2026-12-11",
-    "hash": "ed9c931e2b87"
+    "date": "2026-12-28",
+    "hash": "ad1dc1327058"
   },
   "/referrals/claude": {
-    "date": "2026-12-11",
-    "hash": "772b70b61f42"
+    "date": "2026-12-28",
+    "hash": "6e7fd63a99f6"
   },
   "/referrals/cred": {
-    "date": "2026-12-11",
-    "hash": "d6c2a9f4d2be"
+    "date": "2026-12-28",
+    "hash": "ad8dceac31cd"
   },
   "/referrals/credit-cards": {
-    "date": "2026-11-28",
-    "hash": "c78e4840c184"
+    "date": "2026-12-28",
+    "hash": "2bbd04f96e4e"
   },
   "/referrals/crobo": {
-    "date": "2026-12-11",
-    "hash": "153f8c027563"
+    "date": "2026-12-28",
+    "hash": "ee56e00ed0ee"
   },
   "/referrals/discover": {
-    "date": "2026-12-11",
-    "hash": "121315c986f0"
+    "date": "2026-12-28",
+    "hash": "45c9f2b1ae32"
   },
   "/referrals/investing": {
-    "date": "2026-12-11",
-    "hash": "443e4b38bd64"
+    "date": "2026-12-28",
+    "hash": "f6baadc56f68"
   },
   "/referrals/kalshi": {
-    "date": "2026-12-11",
-    "hash": "4ed5f8600d2f"
+    "date": "2026-12-28",
+    "hash": "00483b780627"
   },
   "/referrals/kraken": {
-    "date": "2026-12-11",
-    "hash": "f6b6141a46bb"
+    "date": "2026-12-28",
+    "hash": "54236903d304"
   },
   "/referrals/mypursu": {
-    "date": "2026-12-11",
-    "hash": "a61975bd7d49"
+    "date": "2026-12-28",
+    "hash": "1a652ae81160"
   },
   "/referrals/payments": {
-    "date": "2026-11-28",
-    "hash": "2f622b9de57e"
+    "date": "2026-12-28",
+    "hash": "c95e65821697"
   },
   "/referrals/polymarket": {
-    "date": "2026-12-11",
-    "hash": "82223fa3e334"
+    "date": "2026-12-28",
+    "hash": "426f0055e7a9"
   },
   "/referrals/rakuten": {
     "date": "2026-12-11",
     "hash": "191be7577567"
   },
   "/referrals/remitly": {
-    "date": "2026-12-11",
-    "hash": "53f9c25de3d7"
+    "date": "2026-12-28",
+    "hash": "ffa15d4405b3"
   },
   "/referrals/robinhood": {
-    "date": "2026-12-11",
-    "hash": "01b9e5a29d2e"
+    "date": "2026-12-28",
+    "hash": "d8e0b14330d3"
   },
   "/referrals/send-money-to-india": {
-    "date": "2026-12-04",
-    "hash": "fe46e7257448"
+    "date": "2026-12-28",
+    "hash": "9c9775678386"
   },
   "/referrals/shopping": {
-    "date": "2026-11-28",
-    "hash": "b53c87e77e2f"
+    "date": "2026-12-28",
+    "hash": "e05f1f788de3"
   },
   "/referrals/sports-picks": {
     "date": "2026-12-15",
     "hash": "9a32272e301e"
   },
   "/referrals/topcashback": {
-    "date": "2026-12-15",
-    "hash": "a8d85b0a6e36"
+    "date": "2026-12-28",
+    "hash": "6bfc04651322"
   },
   "/referrals/unplex": {
-    "date": "2026-12-11",
-    "hash": "99e2cbb73d7a"
+    "date": "2026-12-28",
+    "hash": "a2a324af6759"
   },
   "/referrals/upside": {
-    "date": "2026-12-11",
-    "hash": "366830a06cac"
+    "date": "2026-12-28",
+    "hash": "ab0137d509db"
   },
   "/refunds": {
     "date": "2026-12-01",
