@@ -137,6 +137,35 @@
 .ctl-ses .ctl-switch input:disabled { cursor: not-allowed; }
 .ctl-ses .ctl-switch input:disabled + .ctl-track { opacity: var(--ctl-dim); }
 
+/* ── Bet sizes: a line per bot, what it bets now and a box for another size ── */
+.ctl-sizes { margin-top: 18px; }
+.ctl .ctl-sizes h2 { margin-bottom: 6px; }
+.ctl-size-intro { font-size: 14px; }
+.ctl-size-list { list-style: none; margin: 0; padding: 0; }
+.ctl-size { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; }
+.ctl-size + .ctl-size { border-top: 1px solid var(--border); }
+.ctl-size-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ctl-size-name strong { color: var(--white); font-size: 16px; white-space: nowrap; }
+.ctl-size-now { white-space: nowrap; }
+.ctl-size-words { display: none; color: var(--muted); font-size: 14px; }
+.ctl-size .ctl-hint { margin-top: 1px; }
+.ctl-size.is-new .ctl-hint { color: var(--accent); font-weight: 600; }
+.ctl-size-set { display: flex; align-items: center; gap: 8px; }
+.ctl .ctl-size-set input[type="number"] { width: 4.6em; padding: 0 10px; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.ctl-size-set input[type="number"]::-webkit-inner-spin-button, .ctl-size-set input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ctl-size .ctl-error { grid-column: 1 / -1; }
+/* $ or %: two keys side by side */
+.ctl-seg { display: flex; }
+.ctl-seg label { position: relative; cursor: pointer; }
+.ctl-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ctl-seg span { display: flex; align-items: center; justify-content: center; width: 42px; height: 46px; border: 1px solid var(--border); color: var(--muted); font-size: 16px; font-weight: 600; }
+.ctl-seg label:first-child span { border-radius: 4px 0 0 4px; }
+.ctl-seg label:last-child span { margin-left: -1px; border-radius: 0 4px 4px 0; }
+.ctl-seg input:checked + span { position: relative; border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); color: var(--white); }
+.ctl-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl-seg input:disabled, .ctl-seg input:disabled + span { cursor: not-allowed; }
+.ctl-sizes .ctl-more { margin-top: 4px; }
+
 /* ── Form ── */
 .ctl-form { border: none; min-width: 0; }
 .ctl-readonly { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); }
@@ -308,6 +337,7 @@
 .ctl-doc-where span { font-weight: 600; }
 
 @media (min-width: 700px) {
+  .ctl-size-words { display: inline; }
   .ctl-doc-head { padding: 16px 32px; }
   .ctl-doc-text { padding: 24px 32px 40px; }
   .page-inner.ctl { padding: 0 24px 100px; }
@@ -336,10 +366,10 @@
   .ctl-fold .ctl-stops { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 32px; }
 }
 @media (min-width: 1000px) {
-  /* General: the two exchanges side by side */
-  .ctl-general { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
-  .ctl-general > * { grid-column: 1 / -1; }
-  .ctl-general > .ctl-ses-venue { grid-column: auto; }
+  /* General and its bet sizes: the two exchanges side by side */
+  .ctl-general, .ctl-sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .ctl-general > *, .ctl-sizes > * { grid-column: 1 / -1; }
+  .ctl-general > .ctl-ses-venue, .ctl-sizes > .ctl-ses-venue { grid-column: auto; }
 }
 /* The left column (js/control.js `wide` has the same width): your name, Stop all and every bot, always in view */
 @media (min-width: 1100px) {

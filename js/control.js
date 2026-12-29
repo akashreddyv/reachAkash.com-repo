@@ -166,6 +166,7 @@
   // Also drops everything that was loaded: nothing stays on screen or in memory.
   function showGate(message, { retry = false } = {}) {
     me = null; groups = []; panels = {}; ui = {}; current = null; epoch++;
+    dropSizes();
     clearTimeout(pollTimer);
     if (openDialog) openDialog.close();
     app.replaceChildren();
@@ -284,13 +285,13 @@
   }
   // Asks before unsaved changes are dropped.
   async function mayLeave() {
-    const p = panels[current];
-    if (!p || !isDirty(p)) return true;
+    const p = panels[current], onSizes = current === GENERAL && newSizes().length > 0;
+    if (!onSizes && (!p || !isDirty(p))) return true;
     const a = await ask({
-      title: 'Leave without saving?', body: ['Your changes to ' + groupName(current) + ' are not saved.'],
+      title: 'Leave without saving?', body: [onSizes ? 'The bet sizes you entered are not saved.' : 'Your changes to ' + groupName(current) + ' are not saved.'],
       ok: 'Discard changes', cancel: 'Stay here', focus: 'cancel'
     });
-    if (a.ok) resetDraft(p);
+    if (a.ok) { if (onSizes) clearSizes(); else resetDraft(p); }
     return a.ok;
   }
   function openGroup(g) {
@@ -473,7 +474,7 @@
   // Every 10 s while the page is visible. `full` also reloads the tabs' states and the change log.
   async function refresh(full) {
     clearTimeout(pollTimer);
-    if (me && current === GENERAL) return refreshGeneral();
+    if (me && current === GENERAL) return refreshGeneral(full);
     const g = current, asked = epoch, p = panels[g];
     if (!me || !g || !p) return;
     const mine = p.asked = (p.asked || 0) + 1;
@@ -500,10 +501,13 @@
     }
     schedule();
   }
-  async function refreshGeneral() {
+  async function refreshGeneral(full) {
     const asked = epoch, mine = general.asked = (general.asked || 0) + 1;
     const ok = () => me && epoch === asked && general.asked === mine;
     let d = null, error = null;
+    // Bet sizes change rarely. A late answer still counts, unless something was saved meanwhile; an older server has none: no section.
+    if (full || !sizes.data || ticks % 3 === 0) call('/api/v1/sizes').then((s) => { if (me && epoch === asked) applySizes(s); }).catch(() => {});
+    ticks++;
     try { d = await call('/api/v1/groups'); } catch (e) { error = e.message; }
     if (ok()) {
       if (d && d.groups && d.groups.length) { groups = d.groups; general.loadedAt = Date.now(); renderTabs(); }
@@ -519,7 +523,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); else clearTimeout(pollTimer); });
   window.addEventListener('beforeunload', (e) => {
-    if (me && Object.values(panels).some(isDirty)) { e.preventDefault(); e.returnValue = ''; }
+    if (me && (Object.values(panels).some(isDirty) || newSizes().length)) { e.preventDefault(); e.returnValue = ''; }
   });
 
   const isDirty = (p) => !!(p && p.draft) && JSON.stringify(p.draft) !== p.base;
@@ -600,8 +604,11 @@
     ui.status = ui.form = ui.saveBar = ui.countdown = null;
     ui.panel.className = 'ctl-panel is-general';
     ui.general = el('section', { class: 'ctl-card ctl-general', 'aria-label': 'All bots' });
-    fill(ui.panel, ui.general);
+    ui.sizes = el('section', { class: 'ctl-card ctl-sizes', hidden: true });
+    ui.sizeBar = null;
+    fill(ui.panel, ui.general, ui.sizes);
     renderGeneral();
+    renderSizes();
   }
   function renderGeneral() {
     const box = ui.general, focusKey = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
@@ -650,6 +657,180 @@
         el('button', { class: 'btn btn-primary', type: 'button', 'data-key': 'all-on', text: 'Turn all on', disabled: !halted, onclick: startAll }),
         el('button', { class: 'btn ctl-btn-red', type: 'button', 'data-key': 'all-off', text: 'Turn all off', disabled: !mayBet, onclick: stopAll })));
     if (focusKey) { const b = box.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+
+  // ── Bet sizes: what every bot bets now, and a box for dollars or a % of the account ──
+  // The rows are kept and only updated in place, so a number being typed is never wiped by a refresh. A box left empty changes
+  // nothing; what a save would do is worked out by the API.
+  const UNITS = [['usd', '$', 'dollars a bet'], ['pct', '%', '% of the account a bet']];
+  let sizes = { data: null, rows: new Map(), saving: false };
+  function dropSizes() { sizes = { data: null, rows: new Map(), saving: false }; }
+  const whole = (v) => (isNum(v) ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(v) ? 0 : 2 }) : DASH);
+  const sizeText = (r) => (r.input.validity.badInput ? 'not a number' : r.input.value.trim());
+  // What is typed for this bot, if it differs from what the bots have: {group, id, unit, value}
+  function newSize(r) {
+    const text = sizeText(r), v = Number(text);
+    if (text === '' || (r.unit === r.bot.unit && v === r.bot.value)) return null;
+    return { group: r.tab.group, id: r.bot.id, unit: r.unit, value: isNaN(v) ? text : v };
+  }
+  const newSizes = () => [...sizes.rows.values()].map(newSize).filter(Boolean);
+  // Shows the size the bot has in this unit; none set in it: an empty box.
+  function setUnit(r, unit) {
+    r.unit = unit;
+    r.input.value = r.bot.unit === unit ? String(r.bot.value) : '';
+    UNITS.forEach(([u], i) => { r.units[i].querySelector('input').checked = u === unit; });
+    sizeError(r);
+  }
+  const ownUnit = (bot) => (bot.unit === 'pct' ? 'pct' : 'usd');
+  function clearSizes() {
+    for (const r of sizes.rows.values()) { setUnit(r, ownUnit(r.bot)); drawSize(r); }
+    updateSizeBar();
+  }
+  function sizeError(r, message) {
+    r.error.textContent = message || '';
+    r.error.hidden = !message;
+    r.li.classList.toggle('has-error', !!message);
+    if (message) r.input.setAttribute('aria-invalid', 'true'); else r.input.removeAttribute('aria-invalid');
+  }
+  function sizeRow(tab, bot) {
+    const key = tab.group + '.' + bot.id, r = { key, tab, bot };
+    r.name = el('strong', {});
+    r.words = el('span', { class: 'ctl-size-words' });
+    r.now = el('span', { class: 'ctl-size-now' });
+    r.tag = el('span', {});
+    r.hint = el('p', { class: 'ctl-hint', id: 'ctl-size-hint-' + key.replace(/\W+/g, '-') });
+    r.error = el('p', { class: 'ctl-error', role: 'alert', hidden: true });
+    r.input = el('input', { type: 'number', min: '0', autocomplete: 'off', 'aria-describedby': r.hint.id,
+      oninput: () => { sizeError(r); drawSize(r); updateSizeBar(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); saveSizes(); } } });
+    r.input.addEventListener('wheel', () => r.input.blur(), { passive: true });
+    r.units = UNITS.map(([unit, sign, words]) => el('label', {},
+      el('input', { type: 'radio', name: 'size ' + key, 'aria-label': words, onchange: () => { setUnit(r, unit); drawSize(r); updateSizeBar(); } }),
+      el('span', { 'aria-hidden': 'true', text: sign })));
+    r.li = el('li', { class: 'ctl-size' },
+      el('div', { class: 'ctl-size-text' }, el('p', { class: 'ctl-size-name' }, r.name, r.now, r.words, r.tag), r.hint),
+      el('div', { class: 'ctl-size-set' }, r.input, el('div', { class: 'ctl-seg', role: 'radiogroup', 'aria-label': 'Bet in' }, r.units)),
+      r.error);
+    setUnit(r, ownUnit(bot));
+    return r;
+  }
+  function drawSize(r) {
+    const b = r.bot, t = r.tab, lim = (t.limits || {})[r.unit] || {}, ro = t.editable !== true, want = newSize(r);
+    r.name.textContent = b.name;
+    r.words.textContent = b.words || '';
+    r.now.textContent = b.now_text || '';
+    r.tag.className = b.mode === 'off' ? 'ctl-muted ctl-small' : 'ctl-mode-tag is-' + b.mode;
+    r.tag.textContent = b.mode === 'off' ? 'off' : MODES[b.mode] ? MODES[b.mode].word : '';
+    r.tag.hidden = b.mode === 'real';                        // the list says it
+    r.input.setAttribute('aria-label', b.name + ', ' + UNITS.find(([u]) => u === r.unit)[2]);
+    r.input.step = isNum(lim.step) ? String(lim.step) : 'any';
+    r.input.max = isNum(lim.max) ? String(lim.max) : '';
+    r.input.inputMode = Number.isInteger(lim.step) ? 'numeric' : 'decimal';
+    const same = r.unit === 'pct' ? b.now_pct : isNum(b.now_usd) ? Math.floor(b.now_usd) : null;
+    r.input.placeholder = isNum(same) ? String(same) : '';
+    r.input.disabled = ro || sizes.saving;
+    for (const l of r.units) l.querySelector('input').disabled = ro || sizes.saving;
+    // While typing: what it comes to on today's account. The save asks the API, which has the last word.
+    let text = b.size || '';
+    if (want && isNum(want.value) && isNum(t.account) && t.account > 0) {
+      const dollars = r.unit === 'usd' ? want.value : Math.floor(t.account * want.value / 100 + 1e-9), most = ((t.limits || {}).usd || {}).max;
+      text = isNum(most) && dollars > most ? 'New: ' + whole(dollars) + '. The most here is ' + whole(most) + ' a bet'
+        : 'New: ' + (r.unit === 'usd' ? Number((100 * dollars / t.account).toFixed(1)) + '% of the account' : whole(dollars) + ' a bet now');
+    }
+    r.hint.textContent = text;
+    r.hint.hidden = !text;
+    r.li.classList.toggle('is-new', !!want);
+  }
+  function applySizes(d) {
+    if (!d || !Array.isArray(d.tabs) || sizes.saving) return;
+    sizes.data = d;
+    const seen = new Set();
+    for (const tab of d.tabs) {
+      for (const bot of tab.bots) {
+        const key = tab.group + '.' + bot.id, r = sizes.rows.get(key);
+        seen.add(key);
+        if (!r) { sizes.rows.set(key, sizeRow(tab, bot)); continue; }
+        const typed = newSize(r), moved = r.bot.unit !== bot.unit || r.bot.value !== bot.value;
+        r.tab = tab; r.bot = bot;
+        if (moved && !typed) setUnit(r, ownUnit(bot));       // changed somewhere else, nothing typed here: show the new one
+      }
+    }
+    for (const k of [...sizes.rows.keys()]) if (!seen.has(k)) sizes.rows.delete(k);
+    renderSizes();
+  }
+  function renderSizes() {
+    const box = ui.sizes, d = sizes.data;
+    if (!box) return;
+    box.hidden = !d;
+    if (!d) return;
+    for (const r of sizes.rows.values()) drawSize(r);
+    // Drawn anew only when a bot came, went or changed between real and paper: moving rows would lose the typing focus.
+    const made = JSON.stringify([d.title, d.text, d.tabs.map((t) => [t.group, t.editable, t.note, t.bots.map((b) => [b.id, b.mode === 'real'])])]);
+    if (ui.sizeBar && ui.sizesMade === made) {
+      for (const [v, n] of ui.sizeAccounts) n.textContent = 'Account ' + usd((d.tabs.find((t) => t.venue === v) || {}).account);
+      return updateSizeBar();
+    }
+    ui.sizesMade = made;
+    ui.sizeAccounts = new Map();
+    ui.sizeSaveText = el('p', { class: 'ctl-save-text', role: 'status' });
+    ui.sizeSave = el('button', { class: 'btn btn-primary', type: 'button', text: 'Save', onclick: saveSizes });
+    ui.sizeBar = el('div', { class: 'ctl-save' }, ui.sizeSaveText,
+      el('button', { class: 'ctl-link', type: 'button', text: 'Discard', onclick: () => { clearNotices(); clearSizes(); } }), ui.sizeSave);
+    const byBot = (a, b) => a.bot.name.localeCompare(b.bot.name, 'en', { numeric: true });
+    const list = (rows) => el('ul', { class: 'ctl-size-list' }, rows.sort(byBot).map((r) => r.li));
+    fill(box, el('h2', { text: d.title }), el('p', { class: 'ctl-muted ctl-size-intro', text: d.text }),
+      [...new Set(d.tabs.map((t) => t.venue))].map((v) => {
+        const tabs = d.tabs.filter((t) => t.venue === v), rows = tabs.flatMap((t) => t.bots.map((b) => sizes.rows.get(t.group + '.' + b.id)));
+        const real = rows.filter((r) => r.bot.mode === 'real'), rest = rows.filter((r) => r.bot.mode !== 'real');
+        const total = el('span', { class: 'ctl-muted', text: 'Account ' + usd(tabs[0].account) });
+        ui.sizeAccounts.set(v, total);
+        const more = el('details', { class: 'ctl-more', open: sizes['open ' + v] === true, ontoggle: () => { sizes['open ' + v] = more.open; } },
+          el('summary', {}, el('span', { class: 'ctl-more-label', text: 'Not on real money' }), el('span', { class: 'ctl-more-text', text: plural(rest.length, 'bot') })), list(rest));
+        return el('div', { class: 'ctl-ses-venue' }, el('h3', {}, v, total),
+          tabs.filter((t) => !t.editable && t.note).map((t) => el('p', { class: 'ctl-hint', text: t.title + ': ' + t.note + '.' })),
+          real.length ? list(real) : el('p', { class: 'ctl-hint', text: 'No bot is on with real money.' }), rest.length ? more : null);
+      }), ui.sizeBar);
+    updateSizeBar();
+  }
+  function updateSizeBar() {
+    if (!ui.sizeBar) return;
+    const n = newSizes().length, text = sizes.saving ? 'Checking…' : n ? plural(n, 'new size') + ', not saved yet' : '';
+    ui.sizeBar.classList.toggle('is-dirty', n > 0);
+    if (ui.sizeSaveText.textContent !== text) ui.sizeSaveText.textContent = text;
+    ui.sizeSave.disabled = !n || sizes.saving;
+  }
+  async function saveSizes() {
+    const want = newSizes(), mine = sizes;
+    if (!want.length || sizes.saving) return;
+    const body = { versions: Object.fromEntries(sizes.data.tabs.map((t) => [t.group, t.version])), sizes: want };
+    const put = (check) => call('/api/v1/sizes' + (check ? '?check=1' : ''), { method: 'PUT', body, timeout: COMMAND_MS });
+    const lock = (on) => { mine.saving = on; if (mine === sizes) { for (const r of sizes.rows.values()) drawSize(r); updateSizeBar(); } };
+    const failed = (e, wasSaving) => {
+      const r = e.field && sizes.rows.get(e.field);
+      if (r) { const fold = r.li.closest('details'); if (fold) fold.open = true; sizeError(r, e.message); r.input.focus(); }
+      notice('error', !e.status && wasSaving ? NO_ANSWER : e.code === 'changed' ? 'These settings were changed somewhere else meanwhile. The newer ones are loaded now: look at the sizes and press Save again.'
+        : (r ? 'Not saved. ' : '') + e.message);
+    };
+    clearNotices();
+    for (const r of sizes.rows.values()) sizeError(r);
+    lock(true);
+    let plan;
+    try { plan = await put(true); } catch (e) { if (me) { lock(false); failed(e, false); if (e.code === 'changed') afterCommand(); } return; }
+    if (!me) return;
+    lock(false);
+    if (!plan.changes || !plan.changes.length) { clearSizes(); notice('ok', 'Nothing to save: the bots already bet these sizes.'); return; }
+    const a = await ask({
+      title: 'Save these bet sizes?', ok: 'Save', busy: 'Saving…', focus: 'cancel',
+      body: [el('ul', { class: 'ctl-changes' }, plan.changes.map((c) => el('li', { text: c }))), ...(plan.warnings || []).map((w) => alsoLine(w))],
+      run: () => { epoch++; return put(false); }
+    });
+    if (!a.ok || wasSignedOut(a, 'Nothing was saved')) return;
+    if (a.error) failed(a.error, true);
+    else if (!a.result.saved) notice('error', 'Nothing was saved.');
+    else {
+      for (const w of want) { const r = sizes.rows.get(w.group + '.' + w.id); if (r) r.bot = { ...r.bot, unit: w.unit, value: w.value }; }     // until the reload brings them
+      notice('ok', 'Saved. In use ' + (a.result.effective || 'now') + '.');
+    }
+    await afterCommand();
   }
 
   // ── Panel ───────────────────────────────────────────────────────
@@ -920,9 +1101,8 @@
     };
     const was = JSON.parse(p.base).strategies.find((x) => x.id === r.id);
     const onOff = modeSwitch(r, was, known.paper_only, () => { look(); changed(at + 'mode'); });
-    // A bot can bet a share of the account instead of a number of shares, until another number is typed.
-    const part = isNum(r.account_pct) ? r.account_pct + '% of the account a game' : null;
-    const byAccount = () => part && was && r.shares === was.shares;
+    // A bot can bet dollars or a share of the account (Bet sizes, on General) instead of a number of shares, until a number is typed here.
+    const other = () => (isNum(r.usd) ? whole(r.usd) + ' a bet' : isNum(r.account_pct) ? r.account_pct + '% of the account a bet' : null);
 
     const timings = (known.timings || (lim.timing || []).map((t) => ({ value: t, label: t + ' s before the close' }))).slice();
     if (!timings.some((t) => t.value === r.timing)) timings.unshift({ value: r.timing, label: r.timing + ' s before the close' });
@@ -951,7 +1131,7 @@
     const sumText = el('span', { class: 'ctl-more-text' });
     const summarize = () => {
       const t = timings.find((x) => x.value === r.timing);
-      sumText.textContent = [byAccount() ? part : plural(r.shares, 'share'), t ? t.label.replace(/^(\d+) s before the close$/, '$1 s left') : null,
+      sumText.textContent = [other() || plural(r.shares, 'share'), t ? t.label.replace(/^(\d+) s before the close$/, '$1 s left') : null,
         (isNum(r.min_price) ? cents(r.min_price) + '–' : 'up to ') + cents(r.max_price),
         isNum(r.max_bets_per_session) ? 'max ' + plural(r.max_bets_per_session, 'bet') : null,
         r.coins.length ? r.coins.join(' ') : 'no ' + (known.coins_label || 'coins').toLowerCase()].filter(Boolean).join(' · ');
@@ -972,8 +1152,8 @@
     more.append(
       known.description ? el('p', { class: 'ctl-muted ctl-desc', text: known.description }) : null,
       el('div', { class: 'ctl-details' },
-        field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; }),
-          { hint: part ? 'Not used: it bets ' + part + '. Type another number to use that instead.' : range(lim.shares) }),
+        field(at + 'shares', 'Shares per bet', numberBox(at + 'shares', r.shares, lim.shares, (v) => { r.shares = v; delete r.usd; delete r.account_pct; }),
+          { hint: other() ? 'Not used: it bets ' + other() + '. Type a number to use that instead.' : range(lim.shares) }),
         field(at + 'max_bets_per_session', 'Max bets per session', numberBox(at + 'max_bets_per_session', r.max_bets_per_session, lim.max_bets, (v) => { r.max_bets_per_session = v; }, { placeholder: 'No limit' })),
         field(at + 'timing', 'Buys', buys, { cls: 'ctl-half' }),
         field(at + 'min_price', 'Lowest price', numberBox(at + 'min_price', r.min_price, lim.price, (v) => { r.min_price = v; }, { inCents: true, placeholder: 'Any' })),
