@@ -12,7 +12,9 @@
 
   const API = 'https://bots-api.reachakash.com';
   const REFRESH_MS = 10000;
-  const MANUAL_REFRESH_MS = 3000;  // My bets: a new bet of his shows within seconds
+  const MANUAL_REFRESH_MS = 2000;  // My bets: a new bet of his shows within seconds
+  const QUOTE_MS = 1500;         // the prices of the market chosen in the form
+  const TRADE_KEY = 'bots-control-trade';
   const STALE_MS = 30000;        // numbers older than this are marked as old
   const COMMAND_MS = 90000;      // stop, resume and save wait for the bots to confirm
   const TAB_KEY = 'bots-control-tab';
@@ -896,8 +898,7 @@
   }
   const fact = (label, ...value) => el('div', {}, el('dt', { text: label }), el('dd', {}, value));
   function score(title, real, paper, sub) {
-    // Akash 2026-12-20: "too much info and text on the web page, it should be cleaner and simpler interface". Each
-    // block: a line for real money and one for paper; since when it counts shows on hover.
+    // Little text on purpose. Each block: a line for real money and one for paper; since when it counts shows on hover.
     return el('div', { class: 'ctl-score', title: sub || null },
       el('h3', { text: title }), numbers('real', real, { big: true }), numbers('paper', paper, { big: true }));
   }
@@ -924,7 +925,7 @@
     ui.badge.className = 'ctl-badge ctl-is-' + (old ? 'offline' : s.cls);
     const word = (old ? 'Last seen: ' : '') + (st.state === 'running' && isManual(current) ? 'Watching' : s.word);
     if (ui.badge.textContent !== word) ui.badge.textContent = word;
-    if (ui.manual && isManual(current)) renderManual();      // the time left each second; a bet whose time is up goes
+    if (ui.manual && isManual(current)) { renderManual(); tradeTick(); }      // the time left each second; a bet whose time is up goes
   }
   setInterval(tick, 1000);
 
@@ -1326,10 +1327,15 @@
     ui.mturn = el('div', { class: 'ctl-mb-turn', hidden: true });
     ui.mturnKeys = null;
     ui.mswitch = new Map();
-    fill(ui.manual, ui.mturn, el('h2', { text: 'Your open bets' }), ui.mhead, ui.mempty, ui.mlist);
+    fill(ui.manual, el('h2', { text: 'Your open bets' }), ui.mhead, ui.mempty, ui.mlist);
+    ui.trade = el('section', { class: 'ctl-section ctl-tr', 'aria-label': 'Buy at your price', hidden: true });
+    ui.mauto = el('section', { class: 'ctl-section ctl-ma', 'aria-label': 'Sold for you' });
+    ui.mdef = el('div', { class: 'ctl-mb-turn', hidden: true });
+    fill(ui.mauto, ui.mdef, ui.mturn);
+    ui.tform = ui.defRows = null;
     ui.bets = el('section', { class: 'ctl-section' });
     ui.audit = el('section', { class: 'ctl-section' });
-    fill(ui.panel, ui.status, ui.manual, ui.bets, ui.audit);
+    fill(ui.panel, ui.status, ui.trade, ui.manual, ui.mauto, ui.bets, ui.audit);
     if (!p.data) {
       fill(ui.status, el('p', { class: 'ctl-muted', text: 'Loading…' }));
       return;
@@ -1367,16 +1373,17 @@
       el('dl', { class: 'ctl-facts' },
         fact('Account total', el('strong', { class: 'ctl-big', text: usd(st.account_total) })),
         fact('Your open bets', el('strong', { class: 'ctl-big', text: count(st.open_bets) })),
-        fact('With a stop', el('strong', { class: 'ctl-big', text: count(armed) }))),
-      el('p', { class: 'ctl-muted ctl-small', text: 'A stop sells the whole bet at the best bids, at least ' + cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under it.' }),
+        fact(d.trades ? 'With a price or stop' : 'With a stop', el('strong', { class: 'ctl-big', text: count(armed) }))),
+      el('p', { class: 'ctl-muted ctl-small', text: (d.trades ? 'Sell at: never for less than your price. ' : '') + 'A stop sells at the best bids, down to ' + cents(isNum(d.slip_px) ? d.slip_px : 0.1) + ' under it.' }),
+      d.trades && !d.trades.live && st.state === 'running' ? el('p', { class: 'ctl-warn', text: 'The live prices are not connected, so prices are checked once a second.' }) : null,
       el('div', { class: 'ctl-actions' },
         st.state === 'halted' ? (shared ? null : btn('resume', 'Sell for me again', 'btn-primary', () => resumeGroup(current)))
           : btn('stop', 'Stop selling for me', 'ctl-btn-red', () => stopGroup(current))));
     if (focusKey) { const b = ui.status.querySelector('[data-key="' + focusKey + '"]'); if (b) b.focus({ preventScroll: true }); }
     tick();
   }
-  // Akash 2026-12-19: "once the time is done, or once it is actually sold, make sure it's gone, so that I don't confuse
-  // with my other bets". The bot stops listing them too; this hides one the second its window ends, without waiting.
+  // A bet that is over or sold is gone from the list, so it is never mistaken for an open one. The bot stops listing it
+  // too; this hides it the second its window ends, without waiting.
   const openBets = (d) => (d.positions || []).filter((r) => !r.end || Date.parse(r.end) > Date.now());
   function leftText(iso) {
     if (!iso) return null;
@@ -1421,57 +1428,93 @@
     }
     if (me) afterCommand();
   }
+  // What a bet is sold at, in words, and what became of it.
   function stopText(r, d) {
     const x = r.stop;
+    if (r.selling) return 'Selling now…';
     if (!x) return '';
-    const n = isNum(x.sold) ? count(x.sold) : '', at = 'Stop at ' + cents(x.stop_px);
+    const n = isNum(x.sold) ? count(x.sold) : '';
+    const set = [isNum(x.target_px) ? 'Sells at ' + cents(x.target_px) : null, isNum(x.stop_px) ? (isNum(x.target_px) ? 'stop ' : 'Stop at ') + cents(x.stop_px) : null].filter(Boolean).join(' · ')
+      + (x.src === 'default' ? ' (your default)' : x.src === 'plan' ? ' (set with your buy)' : '');
     switch (x.state) {
-      case 'watching': return at + (x.tries ? ' · no buyer yet, trying again' : '');
-      case 'partly sold': return at + ' · ' + n + ' sold at ' + cents(x.px) + ', trying again for the rest';
-      case 'sold': return 'Sold ' + n + ' at ' + cents(x.px) + ' at your stop';
-      case 'gone': return at + ' · no longer held';
-      case 'ended': return at + ' · too late to sell';
-      case 'off': return at + ' · paused: ' + (d.blocked || 'switched off');
-      default: return at + ' · ' + x.state;
+      case 'watching': return set + (x.tries ? ' · no buyer yet, trying again' : '');
+      case 'partly sold': return set + ' · ' + n + ' sold at ' + cents(x.px) + ', trying again for the rest';
+      case 'sold': return 'Sold ' + n + ' at ' + cents(x.px) + (x.why === 'target' ? ' at your price' : ' at your stop');
+      case 'gone': return set + ' · no longer held';
+      case 'ended': return set + ' · too late to sell';
+      case 'off': return set + ' · paused: ' + (d.blocked || 'switched off');
+      default: return set + ' · ' + x.state;
     }
   }
-  async function setStop(row, key, value) {
-    const input = row.input, cents_ = value === null ? null : Number(String(value).trim());
-    if (value !== null && !(Number.isInteger(cents_) && cents_ >= 1 && cents_ <= 99)) {
-      notice('error', 'A stop is a whole number of cents, 1 to 99.');
-      input.focus();
-      return;
-    }
-    row.busy = true;
-    row.set.disabled = row.remove.disabled = true;
+  const upper = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  // Asks the bots for one thing and says how it went. true: done.
+  async function tell(path, body, busy) {
+    busy.forEach((b) => { b.disabled = true; });
     try {
-      const r = await call('/api/v1/manual/stop', { method: 'POST', body: { key, stop_cents: cents_ }, timeout: COMMAND_MS });
-      notice('ok', r.message ? r.message[0].toUpperCase() + r.message.slice(1) + '.' : 'Done.');
-      input.value = '';
+      const r = await call('/api/v1/manual/' + path, { method: 'POST', body, timeout: COMMAND_MS });
+      notice('ok', r.message ? upper(r.message) + '.' : 'Done.');
+      return true;
     } catch (e) {
       if (e.status !== 401) notice('error', (e.status ? e.message : NO_ANSWER) + (e.status ? ' Nothing was changed.' : ''));
+      return false;
     } finally {
-      row.busy = false;
-      row.set.disabled = row.remove.disabled = false;
+      busy.forEach((b) => { b.disabled = false; });
+      if (me) afterCommand();
     }
-    if (me) afterCommand();
   }
+  // A button that acts on the second press: the first one says what the second will do.
+  function twice(btn, again, run) {
+    const text = btn.textContent;
+    let timer = null;
+    const back = () => { clearTimeout(timer); timer = null; btn.textContent = text; btn.classList.remove('is-armed'); };
+    btn.addEventListener('click', () => {
+      if (timer) { back(); run(); return; }
+      const words = again();
+      if (!words) return;
+      btn.textContent = words;
+      btn.classList.add('is-armed');
+      timer = setTimeout(back, 5000);
+    });
+    return back;
+  }
+  // A box for whole cents (or shares). '' = none; NaN = not understood.
+  function wholeBox(label, unit, props) {
+    const input = el('input', { type: 'number', min: '1', max: unit === '¢' ? '99' : '10000', step: '1', inputmode: 'numeric', autocomplete: 'off', 'aria-label': label, ...props });
+    input.addEventListener('wheel', () => input.blur(), { passive: true });
+    return { input, node: el('label', { class: 'ctl-tr-box' }, el('span', { class: 'ctl-tr-name', text: label }),
+      el('span', { class: 'ctl-unit' }, input, unit ? el('span', { 'aria-hidden': 'true', text: unit }) : null)) };
+  }
+  const readBox = (box) => (box.input.validity.badInput ? NaN : box.input.value.trim() === '' ? null : Number(box.input.value));
+  const okCents = (n) => n === null || (Number.isInteger(n) && n >= 1 && n <= 99);
+
   function manualRow(key) {
-    const row = {};
+    const row = { dirty: false };
     row.title = el('strong', {});
     row.pnl = el('strong', {});
     row.sub = el('div', { class: 'ctl-li-sub' });
-    row.input = el('input', { type: 'number', min: '1', max: '99', step: '1', inputmode: 'numeric',
-      'aria-label': 'Stop, in cents', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setStop(row, key, row.input.value); } } });
-    row.input.addEventListener('wheel', () => row.input.blur(), { passive: true });
-    row.set = el('button', { class: 'btn btn-primary', type: 'button', text: 'Set stop', onclick: () => setStop(row, key, row.input.value) });
+    row.up = wholeBox('Sell at', '¢');
+    row.down = wholeBox('Stop loss', '¢');
+    row.input = row.down.input;                  // the older bots know only the stop
+    const save = async () => {
+      if (!row.trades) return setStop(row, key, row.input.value);
+      const up = readBox(row.up), down = readBox(row.down);
+      if (!okCents(up) || !okCents(down)) return notice('error', 'A price is a whole number of cents, 1 to 99, or empty for none.');
+      if (await tell('exits', { key, sell_cents: up, stop_cents: down }, [row.set, row.now])) row.dirty = false;
+    };
+    for (const box of [row.up, row.down]) {
+      box.input.addEventListener('input', () => { row.dirty = true; row.set.hidden = false; });
+      box.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    }
+    row.set = el('button', { class: 'btn btn-primary', type: 'button', text: 'Save', onclick: save });
     row.remove = el('button', { class: 'ctl-link', type: 'button', text: 'Remove stop', onclick: () => setStop(row, key, null) });
+    row.now = el('button', { class: 'btn btn-outline ctl-tr-now', type: 'button', text: 'Sell now' });
+    twice(row.now, () => 'Tap again to sell' + (isNum(row.bid) ? ' at about ' + cents(row.bid) : ''), () => tell('sell', { key }, [row.now]));
     row.state = el('p', { class: 'ctl-hint' });
     row.turn = el('p', { class: 'ctl-hint' });
     row.li = el('li', { class: 'ctl-mb' },
       el('div', { class: 'ctl-li-main' }, row.title, el('span', { class: 'ctl-li-end' }, row.pnl)),
       row.sub,
-      el('div', { class: 'ctl-mb-stop' }, el('span', { class: 'ctl-unit ctl-mb-box' }, row.input, el('span', { 'aria-hidden': 'true', text: '¢' })), row.set, row.remove),
+      el('div', { class: 'ctl-mb-stop' }, row.up.node, row.down.node, row.set, row.remove, row.now),
       row.state, row.turn);
     return row;
   }
@@ -1479,19 +1522,23 @@
     const p = panels[current], d = p.data;
     if (!ui.manual || !d) return;
     renderTurn(d);
+    renderTrade(d);
+    renderDefaults(d);
     const rows = openBets(d);
     ui.mhead.textContent = d.read_at ? 'Updated ' + ago(Date.now() - Date.parse(d.read_at)) : '';
     ui.mempty.textContent = rows.length ? '' : 'No bets of yours are open now.';
     ui.mempty.hidden = !!rows.length;
     const keys = rows.map((r) => r.key);
     for (const r of rows) {
-      const row = ui.mrows.get(r.key) || manualRow(r.key);
+      const row = ui.mrows.get(r.key) || manualRow(r.key), x = r.stop || {}, on = ['watching', 'partly sold', 'off'].includes(x.state);
       ui.mrows.set(r.key, row);
+      row.trades = d.trades;
+      row.bid = r.bid;
       row.title.textContent = r.label || r.key;
       row.pnl.textContent = isNum(r.pnl_now) ? gain(r.pnl_now) + ' now' : DASH;
       row.pnl.className = signClass(r.pnl_now);
       fill(row.sub,
-        el('span', { text: count(r.contracts) + ' at ' + cents(r.avg_px) }),
+        el('span', { text: count(r.contracts) + ' at ' + cents(isNum(r.paid_px) ? r.paid_px : r.avg_px) }),
         el('span', { text: 'now ' + cents(r.bid) }),
         r.end ? el('span', { text: leftText(r.end) }) : null,
         r.title && r.title !== r.label && !r.coin ? el('span', { text: r.title }) : null);
@@ -1499,9 +1546,16 @@
       row.state.hidden = !row.state.textContent;
       row.turn.textContent = r.turn_text || '';
       row.turn.hidden = !r.turn_text;
-      row.li.classList.toggle('has-stop', !!(r.stop && ['watching', 'partly sold'].includes(r.stop.state)));
-      row.remove.hidden = !r.stop_set;
-      row.set.textContent = r.stop_set ? 'Change stop' : 'Set stop';
+      row.li.classList.toggle('has-stop', ['watching', 'partly sold'].includes(x.state));
+      row.up.node.hidden = row.now.hidden = !d.trades;
+      row.remove.hidden = !!d.trades || !r.stop_set;
+      // the boxes show what is set now, except while he is typing in them
+      if (d.trades && !row.dirty && !row.li.contains(document.activeElement)) {
+        row.up.input.value = on && isNum(x.target_px) ? String(Math.round(x.target_px * 100)) : '';
+        row.down.input.value = on && isNum(x.stop_px) ? String(Math.round(x.stop_px * 100)) : '';
+      }
+      row.set.hidden = !!d.trades && !row.dirty;
+      row.set.textContent = d.trades ? 'Save' : r.stop_set ? 'Change stop' : 'Set stop';
     }
     for (const k of [...ui.mrows.keys()]) if (!keys.includes(k)) ui.mrows.delete(k);
     const joined = keys.join('\n');
@@ -1511,10 +1565,225 @@
     }
   }
 
+  // His defaults: what every bet he makes from now on is sold at, one line for each length.
+  function renderDefaults(d) {
+    const t = d.trades;
+    ui.mdef.hidden = !t;
+    if (!t) return;
+    if (!ui.defRows) {
+      const save = el('button', { class: 'btn btn-primary', type: 'button', text: 'Save', hidden: true });
+      ui.defRows = t.defaults.map((x) => {
+        const up = wholeBox('Sell at +', '¢'), down = wholeBox('Stop at −', '¢'), row = { key: x.key, up, down, dirty: false };
+        for (const b of [up, down]) b.input.addEventListener('input', () => { row.dirty = true; save.hidden = false; });
+        row.node = el('fieldset', { class: 'ctl-tr-def' }, el('legend', { text: x.label }), up.node, down.node);
+        return row;
+      });
+      save.addEventListener('click', async () => {
+        const body = {};
+        for (const r of ui.defRows.filter((r) => r.dirty)) {
+          const up = readBox(r.up), down = readBox(r.down);
+          if (![up, down].every((n) => n === null || (Number.isInteger(n) && n >= 1 && n <= 98))) return notice('error', 'Whole cents, 1 to 98, or empty for none.');
+          body[r.key] = { up, down };
+        }
+        if (await tell('defaults', body, [save])) { ui.defRows.forEach((r) => { r.dirty = false; }); save.hidden = true; }
+      });
+      fill(ui.mdef, el('h2', { text: 'Every bet you make yourself' }),
+        el('p', { class: 'ctl-muted', text: 'Set once, and every bet you make from now on, in the app too, is sold at these prices by itself: so many cents over or under what you paid. Empty means off. You can change each bet afterwards.' }),
+        ui.defRows.map((r) => r.node), el('div', { class: 'ctl-actions' }, save));
+    }
+    for (const x of t.defaults) {
+      const r = ui.defRows.find((y) => y.key === x.key);
+      if (!r || r.dirty || r.node.contains(document.activeElement)) continue;
+      r.up.input.value = isNum(x.up) ? String(x.up) : '';
+      r.down.input.value = isNum(x.down) ? String(x.down) : '';
+    }
+  }
+
+  // ── A new bet at his prices: buy at, sell at, stop, shares ─────
+  // The form is drawn once and updated in place. The market's prices come from the API while the form is on the screen.
+  function remembered() {
+    try { return JSON.parse(localStorage.getItem(TRADE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function remember(v) {
+    try { localStorage.setItem(TRADE_KEY, JSON.stringify({ ...remembered(), ...v })); } catch (e) { /* private window */ }
+  }
+  function renderTrade(d) {
+    const t = d.trades;
+    ui.trade.hidden = !t;
+    if (!t) { ui.tform = null; return; }
+    const f = ui.tform || buildTrade();
+    f.max = t;
+    const shown = new Set(t.plans.map((p) => p.id));
+    for (const [id, row] of f.plans) if (!shown.has(id)) { row.li.remove(); f.plans.delete(id); }
+    for (const p of [...t.plans].reverse()) {
+      let row = f.plans.get(p.id);
+      if (!row) {
+        row = { title: el('strong', {}), end: el('span', { class: 'ctl-li-end' }), sub: el('div', { class: 'ctl-li-sub' }) };
+        row.cancel = el('button', { class: 'ctl-link', type: 'button', text: 'Take it back', onclick: () => tell('plan/cancel', { id: p.id }, [row.cancel]) });
+        row.li = el('li', {}, el('div', { class: 'ctl-li-main' }, row.title, row.end), row.sub, row.cancel);
+        f.plans.set(p.id, row);
+        f.list.prepend(row.li);
+      }
+      const waits = p.state === 'waiting' || p.state === 'buying', made = isNum(p.out_px) && isNum(p.avg_px) ? p.sold * (p.out_px - p.avg_px) : null;
+      row.title.textContent = p.label;
+      row.end.textContent = waits ? (isNum(p.ask) ? 'now ' + cents(p.ask) : '') : p.state === 'sold' ? gain(made) : '';
+      row.end.className = 'ctl-li-end ' + (waits ? '' : signClass(made));
+      const then = [isNum(p.target_px) ? 'sell at ' + cents(p.target_px) : null, isNum(p.stop_px) ? 'stop ' + cents(p.stop_px) : null].filter(Boolean).join(', ');
+      const got = p.got ? count(p.got) + ' at ' + cents(p.avg_px) : '';
+      row.sub.textContent = {
+        waiting: 'Waiting to buy ' + count(p.qty) + ' at ' + cents(p.buy_px) + (p.how === 'climb' ? ' once it climbs there' : ' or lower') + (p.got ? ' (' + got + ' so far)' : '') + (then ? ' · then ' + then : ''),
+        buying: 'Buying now…', unclear: upper(p.note || 'checking whether it bought'),
+        bought: 'Bought ' + got + (then ? ' · ' + then : ' · runs to its end'),
+        sold: 'Bought ' + got + ', sold at ' + cents(p.out_px) + (p.why === 'stop' ? ' at your stop' : p.why === 'target' ? ' at your price' : ''),
+        ended: 'Bought ' + got + ' · ' + (p.note || 'over'), cancelled: 'Taken back, nothing bought', 'not bought': 'Your price never came, nothing bought',
+        failed: 'Not bought: ' + (p.note || 'refused')
+      }[p.state] || p.state;
+      row.cancel.hidden = p.state !== 'waiting';
+      row.li.classList.toggle('is-paper', !waits && p.state !== 'bought' && p.state !== 'unclear');
+    }
+    f.listTitle.hidden = !t.plans.length;
+    f.look();
+  }
+  function buildTrade() {
+    const mem = remembered();
+    const f = ui.tform = { plans: new Map(), windows: [], market: null, quote: null, side: null, coin: mem.coin || 'BTC', length: mem.length || '5m', next: false, other: null, asked: 0, buyTouched: false };
+    const pick = (name, options, value, set, cls) => el('div', { class: cls || 'ctl-chips', role: 'radiogroup', 'aria-label': name }, options.map(([v, text]) =>
+      el('label', { class: 'ctl-chip' }, el('input', { type: 'radio', name: 'tr-' + name, checked: v === value, onchange: () => set(v) }), el('span', { text }))));
+    f.shares = wholeBox('Shares', '', { value: mem.shares ? String(mem.shares) : '' });
+    f.buy = wholeBox('Buy at', '¢');
+    f.up = wholeBox('Sell at', '¢');
+    f.down = wholeBox('Stop loss', '¢');
+    f.climb = el('input', { type: 'checkbox', role: 'switch', onchange: () => f.look() });
+    f.climbText = el('span', { class: 'ctl-switch-label' });
+    f.climbBox = el('label', { class: 'ctl-switch', hidden: true }, f.climb, el('span', { class: 'ctl-track', 'aria-hidden': 'true' }), f.climbText);
+    f.sides = el('div', { class: 'ctl-tr-sides', role: 'radiogroup', 'aria-label': 'Side' });
+    f.when = el('p', { class: 'ctl-muted ctl-small' });
+    f.sum = el('p', { class: 'ctl-hint', role: 'status' });
+    f.find = el('input', { type: 'search', autocomplete: 'off', placeholder: 'Team, question or link', 'aria-label': 'Find a market' });
+    f.found = el('ul', { class: 'ctl-list ctl-tr-found' });
+    f.otherBox = el('div', { class: 'ctl-tr-other', hidden: true }, f.find, f.found);
+    f.crypto = el('div', { class: 'ctl-tr-crypto' });
+    f.go = el('button', { class: 'btn btn-primary ctl-tr-go', type: 'button', text: 'Start' });
+    f.list = el('ul', { class: 'ctl-list ctl-tr-plans' });
+    f.listTitle = el('h3', { text: 'Your buys', hidden: true });
+    const choose = () => {                       // the window of the chosen coin and length, or the market he found
+      const m = f.length === 'other' ? f.other : f.windows.find((w) => w.coin === f.coin && w.length === f.length && w.next === f.next);
+      const slug = m ? m.slug : null;
+      if (slug !== (f.market && f.market.slug)) { f.market = m || null; f.quote = null; f.side = null; f.buyTouched = false; f.buy.input.value = f.up.input.value = f.down.input.value = ''; drawSides(); f.ask(true); }
+      f.crypto.hidden = f.length === 'other';
+      f.otherBox.hidden = f.length !== 'other';
+      f.look();
+    };
+    const drawSides = () => fill(f.sides, (f.quote ? f.quote.sides : []).map((s) => el('label', { class: 'ctl-chip ctl-tr-side' },
+      el('input', { type: 'radio', name: 'tr-side', checked: f.side === s.side, onchange: () => { f.side = s.side; f.preset(); f.look(); } }),
+      el('span', {}, el('strong', { text: s.name }), el('em', { text: cents(s.ask) })))));
+    f.preset = () => {                           // once a side is chosen: buy at what it costs now, and his last distances
+      const s = f.quote && f.quote.sides.find((x) => x.side === f.side), m = remembered();
+      if (!s || !isNum(s.ask) || f.buyTouched) return;
+      const at = Math.min(99, Math.ceil(s.ask * 100 - 1e-6)), put = (box, n) => { box.input.value = n >= 1 && n <= 99 ? String(n) : ''; };
+      put(f.buy, at);
+      put(f.up, m.up ? at + m.up : 0);
+      put(f.down, m.down ? at - m.down : 0);
+    };
+    f.buy.input.addEventListener('input', () => { f.buyTouched = true; });
+    for (const b of [f.shares, f.buy, f.up, f.down]) b.input.addEventListener('input', () => f.look());
+    f.ask = async (now) => {
+      if (!f.market || document.hidden || !ui.trade || !ui.trade.isConnected || (!now && Date.now() - f.asked < QUOTE_MS)) return;
+      f.asked = Date.now();
+      const slug = f.market.slug;
+      try {
+        const q = await call('/api/v1/manual/quote?slug=' + encodeURIComponent(slug));
+        if (!f.market || f.market.slug !== slug) return;
+        const names = JSON.stringify(q.sides.map((s) => s.name)), had = f.quote && JSON.stringify(f.quote.sides.map((s) => s.name));
+        f.quote = q;
+        if (names !== had) drawSides();          // a side under his finger is never drawn anew: only its price changes
+        else [...f.sides.querySelectorAll('em')].forEach((e, i) => { e.textContent = cents(q.sides[i].ask); });
+        f.look();
+      } catch (e) { if (e.status === 404) { f.quote = null; f.look(); } }
+    };
+    f.load = async () => {
+      try { f.windows = (await call('/api/v1/manual/markets')).windows; choose(); } catch (e) { /* the next round asks again */ }
+    };
+    let typing = null;
+    f.find.addEventListener('input', () => {
+      clearTimeout(typing);
+      typing = setTimeout(async () => {
+        const q = f.find.value.trim();
+        if (q.length < 2) return fill(f.found);
+        try {
+          const r = await call('/api/v1/manual/find?q=' + encodeURIComponent(q));
+          if (f.find.value.trim() !== q) return;
+          fill(f.found, r.markets.length ? r.markets.map((m) => el('li', {}, el('button', { class: 'ctl-link ctl-tr-hit', type: 'button', onclick: () => {
+            f.other = m; f.find.value = m.what || m.event; fill(f.found); choose();
+          } }, el('strong', { text: m.what || m.event }), el('span', { class: 'ctl-muted', text: [m.what ? m.event : null, m.start ? when(m.start) : null].filter(Boolean).join(' · ') }))))
+            : el('li', { class: 'ctl-muted', text: 'Nothing found.' }));
+        } catch (e) { fill(f.found, el('li', { class: 'ctl-muted', text: e.message || 'No answer.' })); }
+      }, 350);
+    });
+    f.read = () => {                             // {body} or {why}: what is still missing
+      const s = f.quote && f.quote.sides.find((x) => x.side === f.side);
+      const [n, buy, up, down] = [f.shares, f.buy, f.up, f.down].map(readBox);
+      if (!f.market) return { why: f.length === 'other' ? 'Find a market first.' : '' };
+      if (!s) return { why: f.quote ? 'Choose a side.' : 'Waiting for the prices…' };
+      if (!Number.isInteger(n) || n < 1) return { why: 'How many shares?' };
+      if (!Number.isInteger(buy) || buy < 1 || buy > 99) return { why: 'Buy at: 1 to 99 cents.' };
+      if (!okCents(up) || !okCents(down)) return { why: 'Prices are whole cents, 1 to 99, or empty for none.' };
+      if (up !== null && up <= buy) return { why: 'Sell at must be more than Buy at.' };
+      if (down !== null && down >= buy) return { why: 'The stop must be less than Buy at.' };
+      const now = isNum(s.ask) ? Math.round(s.ask * 10000) / 100 : null, over = now !== null && now < buy - 1e-9, climb = over && f.climb.checked;
+      return { s, n, buy, up, down, now, over, climb, body: { slug: f.market.slug, side: f.side, shares: n, buy_cents: buy, how: climb ? 'climb' : 'under', sell_cents: up, stop_cents: down } };
+    };
+    f.look = () => {
+      const x = f.read(), end = f.quote && f.quote.end, m = f.market;
+      f.when.textContent = !m ? '' : m.start && Date.parse(m.start) > Date.now() ? (m.length ? 'Starts ' : '') + when(m.start) + (m.length ? ' · not open yet, it waits for it' : '') : end ? leftText(end) : '';
+      const buy = readBox(f.buy), s = f.quote && f.quote.sides.find((y) => y.side === f.side);
+      f.climbBox.hidden = !(s && isNum(s.ask) && Number.isInteger(buy) && buy > s.ask * 100 + 1e-6);
+      f.climbText.textContent = 'Wait until it climbs to ' + buy + '¢';
+      if (x.why !== undefined) f.sum.textContent = x.why;
+      else {
+        const at = x.climb || x.now === null || !x.over ? x.buy : x.now, lines = [];
+        lines.push(x.climb ? 'Buys once it has climbed to ' + x.buy + '¢' : x.now !== null && x.now <= x.buy + 1e-9 ? 'Buys right away: it costs ' + x.now + '¢ now' : 'Buys as soon as it costs ' + x.buy + '¢ or less');
+        lines.push('up to ' + usd(x.n * Math.min(99, x.climb ? x.buy + 2 : x.buy) / 100));
+        if (x.up !== null) lines.push(gain(x.n * (x.up - at) / 100) + ' at your price');
+        if (x.down !== null) lines.push(gain(x.n * (x.down - at) / 100) + ' at your stop');
+        f.sum.textContent = lines.join(' · ') + ' (before fees)';
+      }
+      f.go.disabled = x.why !== undefined;
+    };
+    f.disarm = twice(f.go, () => { const x = f.read(); return x.body ? 'Tap again: ' + count(x.n) + ' ' + x.s.name + ' at ' + x.buy + '¢' : null; }, async () => {
+      const x = f.read();
+      if (!x.body) return;
+      if (await tell('plan', x.body, [f.go])) {
+        remember({ shares: x.n, coin: f.coin, length: f.length, up: x.up === null ? null : x.up - x.buy, down: x.down === null ? null : x.buy - x.down });
+        f.side = null; f.buyTouched = false; f.climb.checked = false;
+        f.buy.input.value = f.up.input.value = f.down.input.value = '';
+        drawSides();
+      }
+      f.look();
+    });
+    fill(f.crypto, pick('coin', [['BTC', 'BTC'], ['ETH', 'ETH'], ['SOL', 'SOL'], ['XRP', 'XRP']], f.coin, (v) => { f.coin = v; choose(); }),
+      pick('window', [[false, 'This one'], [true, 'The next one']], f.next, (v) => { f.next = v; choose(); }));
+    fill(ui.trade, el('div', { class: 'ctl-card' }, el('h2', { text: 'Buy and sell at your prices' }),
+      pick('length', [['5m', '5 min'], ['15m', '15 min'], ['1h', '1 hour'], ['other', 'Other']], f.length, (v) => { f.length = v; choose(); }),
+      f.crypto, f.otherBox, f.sides, f.when,
+      el('div', { class: 'ctl-tr-boxes' }, f.shares.node, f.buy.node, f.up.node, f.down.node), f.climbBox, f.sum, f.go),
+      f.listTitle, f.list);
+    f.look();
+    f.load();
+    return f;
+  }
+  // Each second (tick): the window that has begun, and fresh prices.
+  function tradeTick() {
+    const f = ui.tform;
+    if (!f || !ui.trade || ui.trade.hidden) return;
+    const w = f.windows.find((x) => x.coin === f.coin && x.length === f.length && x.next === f.next);
+    if (f.length !== 'other' && (!w || Date.now() >= Date.parse(f.next ? w.start : w.end)) && Date.now() - (f.loaded || 0) > 2000) { f.loaded = Date.now(); f.load(); }
+    f.ask(false);
+  }
+
   // ── 6. Recent bets, 7. Changes ──────────────────────────────────
   // A list that starts short, with a button for the rest.
-  // `folded`: closed until clicked, its title line saying what is inside (Akash 2026-12-20: "remove the sales at your
-  // stop and changes, make it a click to open, its tmi on the front page"); it stays open across refreshes.
+  // `folded`: closed until clicked, its title line saying what is inside; it stays open across refreshes.
   function longList(box, title, items, short, error, empty, draw, folded) {
     const all = box.dataset.all === '1';
     const was = box.contains(document.activeElement) ? document.activeElement : null;
